@@ -616,6 +616,100 @@ table td,table th{font-variant-numeric:tabular-nums}
 /* keep the page's own controls clickable if they scroll under the fixed toggle */
 button.killBtn,#gsChime,#wake,.moreOdds > summary{position:relative;z-index:45}
 @media print{#bugCanvas,#bugToggle{display:none}}
+/* ===== TRADE KIT: My Trade section (positions, bail line, deal checker) ===== */
+.secTrade{--sec:var(--normal)}
+.tkGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:1000px){.tkGrid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+#tkPosCard,#tkDealCard{--glow:var(--normal)}
+.tkForm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
+.tkForm label,.tkDealForm label{display:flex;flex-direction:column;gap:3px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700;min-width:0}
+.tkForm input,.tkDealForm input{font:inherit;font-size:17px;font-variant-numeric:tabular-nums;color:var(--fg);background:rgba(255,255,255,.04);border:1.5px solid var(--line);border-radius:10px;padding:9px 8px;width:100%;min-width:0}
+.tkForm input:focus,.tkDealForm input:focus{outline:none;border-color:var(--normal);box-shadow:0 0 0 3px color-mix(in srgb,var(--normal) 25%,transparent)}
+.tkForm .tkWide{grid-column:span 2}
+.tkSideSel{display:flex;gap:0;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.tkSideSel button{flex:1;border:0;border-radius:0;font-size:16px;font-weight:800;padding:9px 4px;min-height:42px}
+.tkSideSel button.on.yes{background:var(--calm);color:#03150b}.tkSideSel button.on.no{background:var(--wild);color:#fff}
+.tkBtn{font-weight:800;font-size:15px;min-height:44px;border-radius:10px;border:1.5px solid var(--normal);color:var(--normal);background:color-mix(in srgb,var(--normal) 10%,transparent)}
+.tkBtn.pri{background:var(--normal);color:#1a1200}
+.tkBtn.sm{min-height:32px;font-size:12.5px;padding:4px 10px}
+.tkHint{font-size:12.5px;color:var(--mut);margin-top:6px}
+.tkErr{font-size:13px;color:var(--wild);margin-top:4px;min-height:0}
+.tkPosList{display:grid;gap:12px;margin-top:12px}
+.tkPos{--pc:#ff5fd2;border:1.5px solid color-mix(in srgb,var(--pc) 60%,transparent);border-radius:16px;padding:12px;background:rgba(255,255,255,.025)}
+.tkPosHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tkPosName{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.tkPosName .sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--pc);margin-right:6px;vertical-align:1px}
+.tkPosName small{font-size:12.5px;color:var(--mut);font-weight:600;margin-left:4px}
+.tkHold{margin:10px 0 4px;padding:14px 12px;border-radius:14px;text-align:center;border:2px solid var(--calm);background:color-mix(in srgb,var(--calm) 12%,transparent)}
+.tkHold .t{font-size:30px;font-weight:900;letter-spacing:.03em;color:var(--calm);line-height:1.1}
+.tkHold .s{font-size:14px;margin-top:4px;font-variant-numeric:tabular-nums}
+.tkHold .rem{font-size:13px;color:var(--mut);margin-top:6px;font-style:italic}
+.tkHold.back{border-color:var(--normal);background:color-mix(in srgb,var(--normal) 10%,transparent)}.tkHold.back .t{color:var(--normal)}
+.tkHold.hit{border-color:var(--wild);background:color-mix(in srgb,var(--wild) 16%,transparent);animation:tkPulse 1.2s ease-in-out infinite}
+.tkHold.hit .t{color:var(--wild)}
+.tkHold.wait{border-color:var(--line);background:transparent}.tkHold.wait .t{color:var(--mut);font-size:22px}
+.tkHold.done{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}.tkHold.done .t{color:var(--acc);font-size:24px}
+@keyframes tkPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,77,109,.0)}50%{box-shadow:0 0 22px 2px rgba(255,77,109,.55)}}
+@media (prefers-reduced-motion: reduce){.tkHold.hit{animation:none}}
+.tkLight{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:14px;letter-spacing:.06em;padding:4px 10px;border-radius:999px;border:1.5px solid}
+.tkLight i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.tkLight.safe{color:var(--calm);border-color:var(--calm)}.tkLight.safe i{background:var(--calm);box-shadow:0 0 8px var(--calm)}
+.tkLight.watch{color:var(--normal);border-color:var(--normal)}.tkLight.watch i{background:var(--normal);box-shadow:0 0 8px var(--normal)}
+.tkLight.danger{color:var(--wild);border-color:var(--wild)}.tkLight.danger i{background:var(--wild);box-shadow:0 0 8px var(--wild)}
+.tkLight.na{color:var(--mut);border-color:var(--line)}.tkLight.na i{background:var(--mut)}
+.tkStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.tkStats div{border:1px solid var(--line);border-radius:10px;padding:6px 7px;min-width:0}
+.tkStats span{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkStats b{display:block;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tkStats b.pos{color:var(--calm)}.tkStats b.neg{color:var(--wild)}
+@media (max-width:560px){.tkStats{grid-template-columns:repeat(2,minmax(0,1fr))}.tkForm{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tkLines{margin-top:8px;display:grid;gap:4px;font-size:13.5px}
+.tkLines .ln{padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.03);border-left:3px solid var(--line)}
+.tkLines .ln.warn{border-left-color:var(--normal)}.tkLines .ln.bad{border-left-color:var(--wild)}.tkLines .ln.good{border-left-color:var(--calm)}
+.tkLines .ln small{color:var(--mut)}
+.tkSpark{margin-top:8px}
+.tkSpark svg{width:100%;height:auto;display:block}
+.tkSpark .lab{font-size:11px;color:var(--mut);display:flex;justify-content:space-between}
+.tkSpark polyline{fill:none;stroke:var(--fg);stroke-width:1.6}
+.tkSpark .bSafe{fill:rgba(52,224,138,.12)}.tkSpark .bWatch{fill:rgba(255,197,61,.10)}.tkSpark .bDanger{fill:rgba(255,77,109,.12)}
+.tkSpark .buy{stroke:var(--normal);stroke-width:1;stroke-dasharray:2 2}
+.tkSpark text{font-size:8px;fill:var(--mut)}
+.tkLast{margin-top:10px;font-size:13px;border-top:1px dashed var(--line);padding-top:8px}
+.tkEmpty{font-size:14px;color:var(--mut);margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:12px}
+.tkDealForm{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;align-items:end}
+.tkVerdict{margin-top:10px;padding:12px;border-radius:14px;border:2px solid var(--line);text-align:center}
+.tkVerdict .v{font-size:28px;font-weight:900;letter-spacing:.04em;line-height:1.1}
+.tkVerdict .s{font-size:14px;margin-top:4px;font-variant-numeric:tabular-nums}
+.tkVerdict.deal{border-color:var(--calm);background:color-mix(in srgb,var(--calm) 12%,transparent)}.tkVerdict.deal .v{color:var(--calm)}
+.tkVerdict.fair{border-color:var(--normal);background:color-mix(in srgb,var(--normal) 10%,transparent)}.tkVerdict.fair .v{color:var(--normal)}
+.tkVerdict.over{border-color:var(--wild);background:color-mix(in srgb,var(--wild) 10%,transparent)}.tkVerdict.over .v{color:var(--wild)}
+.tkVerdict.skip{border-color:var(--mut);background:rgba(255,255,255,.03)}.tkVerdict.skip .v{color:var(--mut)}
+.tkVerdict.na .v{color:var(--mut);font-size:18px}
+.tkBE{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.tkBE div{border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.tkBE span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:700}
+.tkBE b{font-size:18px;font-variant-numeric:tabular-nums}
+.tkBar{position:relative;height:12px;border-radius:6px;background:rgba(255,255,255,.06);margin-top:8px;overflow:hidden}
+.tkBar i{position:absolute;top:0;bottom:0;width:3px;border-radius:2px}
+.tkBar i.f{background:var(--calm)}.tkBar i.a{background:var(--normal)}
+/* touch markers + my-position tags in the cushion table */
+.tkTouch{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.03em;padding:1px 5px;border-radius:6px;margin-left:3px;vertical-align:1px;white-space:nowrap}
+.tkTouch.hit{color:#1a1200;background:var(--normal)}.tkTouch.near{color:var(--normal);border:1px solid var(--normal)}
+.tkMine{display:inline-block;font-size:10px;font-weight:900;padding:1px 5px;border-radius:6px;margin-left:3px;color:#120a18;vertical-align:1px}
+/* chart: mode toggle, my positions, bail lines, time-left tag */
+.mcTools{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin:2px 0 4px;flex-wrap:wrap}
+.mcTools .lab{font-size:11px;color:var(--mut);margin-right:auto}
+.mcTools button{font-size:12px;padding:3px 9px;min-height:28px;border-radius:8px}
+.mcTools button.on{background:var(--acc);color:#04121c;border-color:var(--acc);font-weight:800}
+.mcSvg .mcLine{fill:none;stroke:#cfe8ff;stroke-width:1.6;stroke-linejoin:round}
+.mcSvg .mcArea{fill:rgba(92,200,255,.08)}
+.mcSvg .mcPosK{stroke-width:2}
+.mcSvg .mcPosB{stroke-width:1.3;stroke-dasharray:5 3}
+.mcSvg .mcPosT{font-size:8.5px;font-weight:900;paint-order:stroke;stroke:rgba(8,10,22,.9);stroke-width:2.5px}
+.mcSvg .mcLeftT{font-size:8px;font-weight:800;fill:#ffffff;paint-order:stroke;stroke:rgba(8,10,22,.9);stroke-width:2.5px}
+.mcSvg .mcCloseL{stroke:rgba(92,200,255,.6);stroke-width:1;stroke-dasharray:1 2}
+@media (max-width:560px){.tkHold .t{font-size:23px}.tkVerdict .v{font-size:24px}.tkPosName{font-size:15.5px}.tkStats b{font-size:16px}}
+@media (max-width:560px){#sdTbl .tkTouch,#sdTbl .tkMine{display:block;width:max-content;margin:2px 0 0;font-size:9px;padding:0 4px}}
 </style></head>
 <body>
 <div class="stickBar" id="stickBar" role="status" aria-live="off">
@@ -645,9 +739,41 @@ button.killBtn,#gsChime,#wake,.moreOdds > summary{position:relative;z-index:45}
   </div>
 </section>
 
-<!-- ============ 2. RIGHT NOW ============ -->
+<!-- ============ 2. MY TRADE (positions, bail line, deal checker) ============ -->
+<section class="sec secTrade" aria-labelledby="secTradeH">
+  <div class="secHead"><span class="secNum">2</span><h1 class="secTitle" id="secTradeH">My Trade</h1><span class="secSub">position · bail line · deal checker</span></div>
+  <div class="tkGrid">
+    <div class="card" id="tkPosCard">
+      <div class="top"><h2 style="margin:0">My positions this hour</h2><span class="badge" id="tkPosBadge">—</span></div>
+      <div class="tkForm" id="tkForm">
+        <label>Side<div class="tkSideSel" role="group" aria-label="side"><button type="button" class="yes" data-side="yes">YES</button><button type="button" class="no" data-side="no">NO</button></div></label>
+        <label>Strike<input id="tkK" type="text" inputmode="decimal" placeholder="50900" autocomplete="off"></label>
+        <label>Contracts<input id="tkN" type="text" inputmode="decimal" placeholder="100" autocomplete="off"></label>
+        <label>Paid ¢<input id="tkP" type="text" inputmode="decimal" placeholder="93" autocomplete="off"></label>
+        <label class="tkWide">Bail line ($ from strike, or a BTC price)<input id="tkB" type="text" inputmode="decimal" placeholder="50 (default: $50 toward you)" autocomplete="off"></label>
+        <button type="button" class="tkBtn pri tkWide" id="tkAdd">+ Add position</button>
+      </div>
+      <div class="tkErr" id="tkErr"></div>
+      <div class="tkHint">Pick your bail line <b>before</b> you buy. The page only says BAIL if BTC actually crosses it. Up to 3 positions; they clear when the hour closes. Saved on this phone only.</div>
+      <div class="tkPosList" id="tkPosList"></div>
+      <div class="tkLast" id="tkLast" hidden></div>
+    </div>
+    <div class="card" id="tkDealCard">
+      <div class="top"><h2 style="margin:0">Deal checker</h2><span class="badge" id="tkDealWin">—</span></div>
+      <div class="tkDealForm">
+        <label>Strike<input id="tkDK" type="text" inputmode="decimal" placeholder="50300" autocomplete="off"></label>
+        <label>Side<div class="tkSideSel" id="tkDSide" role="group" aria-label="deal side"><button type="button" class="yes" data-side="yes">YES</button><button type="button" class="no" data-side="no">NO</button></div></label>
+        <label>Ask ¢<input id="tkDA" type="text" inputmode="decimal" placeholder="93" autocomplete="off"></label>
+      </div>
+      <div id="tkDealOut"></div>
+      <div class="tkHint">Type the ask from the Kalshi app. Fair uses the cautious 1 sd (the bigger of the 15-min and 1-hour readings). Break-even includes Kalshi's est. taker fee. DEAL = at least 1.5¢ under fair after the fee.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. RIGHT NOW ============ -->
 <section class="sec secNow" aria-labelledby="secNowH">
-  <div class="secHead"><span class="secNum">2</span><h1 class="secTitle" id="secNowH">Right Now</h1><span class="secSub">mood · good setup · calm cushion</span></div>
+  <div class="secHead"><span class="secNum">3</span><h1 class="secTitle" id="secNowH">Right Now</h1><span class="secSub">mood · good setup · calm cushion</span></div>
   <div class="nowGrid">
 
     <div class="card" id="meterCard">
@@ -692,7 +818,7 @@ button.killBtn,#gsChime,#wake,.moreOdds > summary{position:relative;z-index:45}
 
 <!-- ============ 3. TREND & SPEED ============ -->
 <section class="sec secTrend" aria-labelledby="secTrendH">
-  <div class="secHead"><span class="secNum">3</span><h1 class="secTitle" id="secTrendH">Trend &amp; Speed</h1><span class="secSub">60 / 30 / 15 / 5 min · avg move per minute</span></div>
+  <div class="secHead"><span class="secNum">4</span><h1 class="secTitle" id="secTrendH">Trend &amp; Speed</h1><span class="secSub">60 / 30 / 15 / 5 min · avg move per minute</span></div>
   <div class="card trendCard">
     <div class="trendBox" id="trendBox">
       <div class="gsHead"><h2>Trend: BTC change over the last…</h2></div>
@@ -705,7 +831,7 @@ button.killBtn,#gsChime,#wake,.moreOdds > summary{position:relative;z-index:45}
 
 <!-- ============ 4. CUSHION TABLE ============ -->
 <section class="sec secCushion" aria-labelledby="secCushionH">
-  <div class="secHead"><span class="secNum">4</span><h1 class="secTitle" id="secCushionH">Cushion Table</h1><span class="secSub">sd room · strikes · model odds</span></div>
+  <div class="secHead"><span class="secNum">5</span><h1 class="secTitle" id="secCushionH">Cushion Table</h1><span class="secSub">sd room · strikes · model odds</span></div>
   <div class="card" id="sdCard">
     <div class="top"><h2 style="margin:0">SD room to the close</h2><span class="badge" id="sdWin">—</span></div>
     <div class="sdTop statTiles">
@@ -782,7 +908,7 @@ button.killBtn,#gsChime,#wake,.moreOdds > summary{position:relative;z-index:45}
 
 <!-- ============ 5. THIS HOUR'S NET ============ -->
 <section class="sec secHour" aria-labelledby="secHourH">
-  <div class="secHead"><span class="secNum">5</span><h1 class="secTitle" id="secHourH">This Hour's Net</h1></div>
+  <div class="secHead"><span class="secNum">6</span><h1 class="secTitle" id="secHourH">This Hour's Net</h1></div>
   <div class="card" id="hourCard">
     <div class="top"><h2 style="margin:0">This hour: BTC net gain/loss vs the hour's open</h2><span class="badge" id="hourBadge">—</span></div>
     <div class="hourNet" id="hourNet">—</div>
@@ -1404,6 +1530,7 @@ function mcCrossParts(M, hov){
     const d = near.K - price, sdv = M.oneSd ? Math.abs(d) / M.oneSd : null;
     line2 = ' · nearest strike $' + near.K.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' is ' + (d >= 0 ? '+' : '−') + '$' + Math.abs(Math.round(d)).toLocaleString('en-US') + (sdv != null ? ' (' + sdv.toFixed(2) + ' sd)' : '');
   }
+  if (typeof tkCrossTxt === 'function') line2 += tkCrossTxt(M, price, m);
   const yy = Math.max(M.Tp, Math.min(M.Tp + M.ph, Yp(price)));
   const svg = '<line class="mcXh" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + M.Tp + '" y2="' + (M.Tp + M.ph + 31) + '"/>'
     + '<line class="mcXh" x1="' + M.L + '" x2="' + (M.W - M.R) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '"/>'
@@ -1464,6 +1591,7 @@ function miniPanelHtml(r, bp, nowSec){
   // the y range follows the candles and the +/-1 sd cone; the +/-2 sd band is clipped to the plot (its tags show the real prices)
   // keep the candles readable: the range is at least +/-0.5 x the +/-1 sd move around spot (the cone is clipped, its tags show the true prices)
   if (spot){ const half = Math.max(spot - lo, hi - spot, 0.5 * coneEnd); lo = Math.min(lo, spot - half); hi = Math.max(hi, spot + half); }
+  if (spot) for (const v of tkChartLevels()) for (const px of [v.p.K, v.p.bail]) if (Math.abs(px - spot) <= Math.max(2.2 * coneEnd, 400)){ lo = Math.min(lo, px); hi = Math.max(hi, px); }
   if (!isFinite(lo)){ lo = 0; hi = 1; }
   const pad = Math.max(5, (hi - lo) * 0.05); lo -= pad; hi += pad;
   const X = m => L + pw * Math.max(0, Math.min(60, m)) / 60;
@@ -1527,8 +1655,12 @@ function miniPanelHtml(r, bp, nowSec){
     }
     g += '<text class="mcVolT" x="' + (L - 4) + '" y="' + (vTop + 9) + '" text-anchor="end">vol</text>';
   }
-  // candles (OHLC)
-  for (const k of cdl){
+  // candles (OHLC) or a close line (toggle above the chart)
+  if (tkChartMode === 'line' && cdl.length){
+    const pts = cdl.map(k => X(k.m + 0.5).toFixed(1) + ',' + Y(k.c).toFixed(1));
+    g += '<polygon class="mcArea" clip-path="url(#mcClip)" points="' + X(cdl[0].m + 0.5).toFixed(1) + ',' + (Tp + ph) + ' ' + pts.join(' ') + ' ' + X(cdl[cdl.length - 1].m + 0.5).toFixed(1) + ',' + (Tp + ph) + '"/>';
+    g += '<polyline class="mcLine" points="' + pts.join(' ') + '"/>';
+  } else for (const k of cdl){
     const up = k.c >= k.o, x = X(k.m + 0.5);
     const yo = Y(k.o), yc = Y(k.c), top = Math.min(yo, yc), bh = Math.max(1, Math.abs(yo - yc));
     g += '<line class="mcWick ' + (up ? 'up' : 'dn') + '" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + Y(k.h).toFixed(1) + '" y2="' + Y(k.l).toFixed(1) + '"/>';
@@ -1566,6 +1698,16 @@ function miniPanelHtml(r, bp, nowSec){
     let ty = y0 - 3; for (const u of usedY) if (Math.abs(ty - u) < 10) ty = u + 11; usedY.push(ty);
     g += '<text class="mcOutT" x="' + (W - R - 3) + '" y="' + ty.toFixed(1) + '" text-anchor="end">' + side.toUpperCase() + ' outside cone ' + Math.round(o.K + 0.01).toLocaleString('en-US') + ' · ' + (side === 'no' ? o.no_sd : o.yes_sd).toFixed(1) + 'sd</text>';
   }
+  // my positions: strike = solid line in the position colour, bail line = dashed, labels on the left inside the plot
+  for (const v of tkChartLevels()){
+    const p = v.p, room = (spot && r.one_sd_usd) ? (p.side === 'yes' ? spot - p.K : p.K - spot) / r.one_sd_usd : null;
+    for (const [px, cls, lab] of [[p.K, 'mcPosK', 'MY ' + p.side.toUpperCase() + ' ' + Math.round(p.K + 0.01).toLocaleString('en-US') + (room != null ? ' · ' + room.toFixed(1) + 'sd' : '')], [p.bail, 'mcPosB', 'bail ' + Math.round(p.bail).toLocaleString('en-US')]]){
+      const y0 = Y(px), off = y0 < Tp + 4 || y0 > Tp + ph - 2, y = yIn(y0);
+      g += '<line class="' + cls + '" style="stroke:' + v.color + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
+      let ty = cls === 'mcPosK' ? y - 3 : y + 9; for (const u of usedY) if (Math.abs(ty - u) < 9) ty = u + 10; usedY.push(ty);
+      g += '<text class="mcPosT" style="fill:' + v.color + '" x="' + (L + 3) + '" y="' + ty.toFixed(1) + '">' + lab + (off ? (y0 < Tp ? ' ▲' : ' ▼') : '') + '</text>';
+    }
+  }
   // 60 s settle: running average of the live price once the window starts (page samples, ~every 8 s)
   if (nowM >= 59 && spot){
     if (settleAcc.hour !== H.hourStart) settleAcc = {hour: H.hourStart, n: 0, sum: 0, lastT: 0};
@@ -1579,6 +1721,7 @@ function miniPanelHtml(r, bp, nowSec){
   if (spot){
     g += '<line class="mcNow" x1="' + X(nowM).toFixed(1) + '" x2="' + X(nowM).toFixed(1) + '" y1="' + Tp + '" y2="' + (Tp + ph) + '"/>';
     g += '<circle class="mcDot" cx="' + X(nowM).toFixed(1) + '" cy="' + Y(spot).toFixed(1) + '" r="3"/>';
+    g += '<text class="mcLeftT" x="' + X(nowM).toFixed(1) + '" y="' + (vTop + 9) + '" text-anchor="' + (nowM > 52 ? 'end' : (nowM < 6 ? 'start' : 'middle')) + '">⏱ ' + bpMin(minsLeft) + ' left</text>';
   }
   // x ticks
   for (const m of [0, 15, 30, 45, 60]){
@@ -1632,11 +1775,11 @@ function miniPanelHtml(r, bp, nowSec){
   return '<details class="miniChart"' + (miniOpen ? ' open' : '') + ' ontoggle="miniToggle(this)">'
     + '<summary><span class="mcTitle">📈 This hour</span> <span class="mcSpot">' + '▲ spot $' + spot.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</span>'
     + '<span class="mcSum small mut">' + (H.open && H.net_usd != null ? miniSgn(H.net_usd, 0) + ' since open' : '') + '</span></summary>'
-    + '<div class="mcBody"><div class="mcReadout" id="mcReadout">' + cross.html + '</div><div class="mcChart">' + svg + '</div>'
+    + '<div class="mcBody"><div class="mcTools"><span class="lab">' + (tkPositions.length ? 'your strikes = solid, bail lines = dashed' : 'add a position in My Trade to draw it here') + '</span><button type="button" class="' + (tkChartMode !== 'line' ? 'on' : '') + '" onclick="mcSetMode(\'candle\')">Candles</button><button type="button" class="' + (tkChartMode === 'line' ? 'on' : '') + '" onclick="mcSetMode(\'line\')">Line</button></div><div class="mcReadout" id="mcReadout">' + cross.html + '</div><div class="mcChart">' + svg + '</div>'
     + (spot && coneEnd > 0 ? '<div class="mcLikely">Likely close: $' + Math.round(spot - coneEnd).toLocaleString('en-US') + '–$' + Math.round(spot + coneEnd).toLocaleString('en-US') + ' (68%), almost surely $' + Math.round(spot - 2 * coneEnd).toLocaleString('en-US') + '–$' + Math.round(spot + 2 * coneEnd).toLocaleString('en-US') + ' (95%)</div>' : '')
     + '<div class="mcChips">' + chips + '</div>'
     + (hint ? '<div class="mcHint">' + hint + '</div>' : '')
-    + '<div class="mcFoot small mut">Candles = 1-min OHLC (green up, red down) with volume bars below · amber thin line = 5-min EMA · dashed = hour open, green/red dashed = hour high/low · thin purple lines = strikes (gold = best pick, cyan = checked strike) · shaded cone = ±1 sd (68%) and fainter band = ±2 sd (95%) to the close, using max(15m, 1h) sd · amber strip at the right = the final 60 s settle window (the avg is built from the price samples this page collects, so it only approximates the Kalshi BRTI average).</div></div></details>';
+    + '<div class="mcFoot small mut">Your positions: solid line = your strike, dashed = your bail line (same colour as its card in My Trade) · ⏱ = time left to the close · Candles/Line toggle above · Candles = 1-min OHLC (green up, red down) with volume bars below · amber thin line = 5-min EMA · dashed = hour open, green/red dashed = hour high/low · thin purple lines = strikes (gold = best pick, cyan = checked strike) · shaded cone = ±1 sd (68%) and fainter band = ±2 sd (95%) to the close, using max(15m, 1h) sd · amber strip at the right = the final 60 s settle window (the avg is built from the price samples this page collects, so it only approximates the Kalshi BRTI average).</div></div></details>';
 }
 function miniToggle(el){
   miniOpen = el.open;
@@ -2236,6 +2379,7 @@ function renderSd(){
   const cols = 5;   // the YES and NO price columns always stay; without an ask they show the model's fair price
   let h = '<tr><th>Strike (≥)</th><th>YES room</th><th class="pth">' + (haveQ ? 'YES price' : 'YES fair') + '</th><th>NO room</th><th class="pth">' + (haveQ ? 'NO price' : 'NO fair') + '</th></tr>';
   let spotDrawn = false;
+  const tkHL0 = tkHourHL(now);
   const spotTxt = '▲ spot $' + spot.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const spotLine = '';   // the spot price now lives in the mini panel's header, directly under the strikes above spot
   const miniLine = '<tr class="miniRow"><td colspan="' + cols + '">' + miniPanelHtml(r, bp, now) + '</td></tr>';
@@ -2256,7 +2400,7 @@ function renderSd(){
       return (v.mins >= 1 || v.capped ? ' <span class="streakChip">🔥 ' + streakTxt(v) + '</span>' : '') + (isLong ? ' <span class="longestTag">LONGEST SAFE</span>' : '');
     };
     const addCls = (html, cls) => cls ? html.replace(/^<td class="/, '<td class="' + cls.trim() + ' ') : html;
-    h += '<tr><td class="k">$' + x.K.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '<small>' + usdSigned(x.K - spot) + '<span class="fs"> from spot</span></small></td>'
+    h += '<tr><td class="k">$' + x.K.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '<small>' + usdSigned(x.K - spot) + '<span class="fs"> from spot</span></small>' + tkRowTags(x.K, tkHL0) + '</td>'
        + '<td class="rm ' + yb + shy('yes') + '">' + sdTxt(x.yes_sd) + '<span class="u"> sd</span>' + star(yb, qq && qq.yes) + mark('yes') + pbMark('yes') + streakMark('yes') + '</td>'
        + addCls(haveQ ? kpCell(qq ? kpValue(x.yes_sd, qq.yes, false) : null) : kpFairOnlyCell(x.yes_sd), shy('yes'))
        + '<td class="rm ' + nb + shy('no') + '">' + sdTxt(x.no_sd) + '<span class="u"> sd</span>' + star(nb, qq && qq.no) + mark('no') + pbMark('no') + streakMark('no') + '</td>'
@@ -2322,6 +2466,317 @@ function renderStickBtc(now){
 setInterval(renderStickBar, 1000);
 renderStickBar();
 // ---- end SD room panel ----
+
+// ======================= TRADE KIT (My Trade section: positions, bail line, deal checker; chart + table hooks) =======================
+// Everything here is read-only math on the same data the page already loads (Coinbase candles + spot, optional box asks).
+// Inputs are saved in this browser's localStorage only. No orders, no keys, nothing sent anywhere.
+const TK_KEY = 'tkPos', TK_LAST_KEY = 'tkLast', TK_DEAL_KEY = 'tkDeal', TK_FORM_KEY = 'tkForm', TK_MODE_KEY = 'mcMode';
+const TK_MAX = 3, TK_BAIL_DEFAULT = 50, TK_SAFE = 1.5, TK_WATCH = 0.8, TK_DEAL_C = 1.5, TK_SKIP_SD = 1, TK_TIGHT_SD = 1.2;
+const TK_COLORS = ['#ff5fd2', '#5cf0ff', '#ff9f43'];
+function tkLoad(k, d){ try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+function tkStore(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+let tkPositions = tkLoad(TK_KEY, []); if (!Array.isArray(tkPositions)) tkPositions = [];
+tkPositions = tkPositions.filter(p => p && (p.side === 'yes' || p.side === 'no') && p.K > 0 && p.n > 0 && p.paid > 0 && p.close > 0);
+let tkLast = tkLoad(TK_LAST_KEY, null);
+let tkDeal = Object.assign({K: '', side: '', ask: ''}, tkLoad(TK_DEAL_KEY, {}));
+let tkForm = Object.assign({side: '', K: '', n: '', p: '', b: ''}, tkLoad(TK_FORM_KEY, {}));
+let tkChartMode = 'candle'; try { if (localStorage.getItem(TK_MODE_KEY) === 'line') tkChartMode = 'line'; } catch (e) {}
+const tkNum = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[$,\s¢]/g, '')); return isFinite(n) ? n : null; };
+const tkSnapK = v => { const n = tkNum(v); if (!(n > 1000)) return null; return Math.round(n / 100) * 100 - 0.01; };
+const tkKTxt = K => '$' + K.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const tkK0 = K => Math.round(K + 0.01).toLocaleString('en-US');
+const tkD = (x, d) => (x == null || !isFinite(x)) ? '—' : '$' + Math.abs(x).toLocaleString('en-US', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
+const tkSD = (x, d) => (x == null || !isFinite(x)) ? '—' : (x < 0 ? '−' : (x > 0 ? '+' : '')) + tkD(x, d);
+const tkC = c => (c == null || !isFinite(c)) ? '—' : (Math.round(c * 10) / 10).toString().replace(/\.0$/, '') + '¢';
+const tkEsc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+// Kalshi taker fee: ceil(0.07 x contracts x P x (1-P)) to the cent (maker fills pay less or nothing, so this is the cautious case)
+function tkFee(n, pC){ const p = pC / 100; return Math.ceil(0.07 * n * p * (1 - p) * 100 - 1e-9) / 100; }
+function tkFeePerC(pC){ const p = pC / 100; return 7 * p * (1 - p); }
+function tkRoom(side, K, px, oneSd){ return (oneSd > 0 && px) ? (side === 'yes' ? px - K : K - px) / oneSd : null; }
+function tkLight(room){
+  if (room == null || !isFinite(room)) return {cls: 'na', lab: '—'};
+  return room >= TK_SAFE ? {cls: 'safe', lab: 'SAFE'} : (room >= TK_WATCH ? {cls: 'watch', lab: 'WATCH'} : {cls: 'danger', lab: 'DANGER'});
+}
+function tkHourHL(nowSec){ try { return miniHourHL(hourSeries(candles, spot, nowSec)); } catch (e) { return null; } }
+// $/min over the last ~3 minutes: live spot vs the close of the 1-min candle that ended ~3 min ago
+function tkMove3(nowSec){
+  if (!spot) return null;
+  const c0 = Math.round((nowSec - 180) / 60) * 60 - 60;
+  for (let k = 0; k < 3; k++){
+    const t = c0 - 60 * k, c = candles.get(t);
+    if (c && c.length >= 5 && c[4] > 0){ const mins = (nowSec - (t + 60)) / 60; if (mins > 0.5) return (spot - c[4]) / mins; }
+  }
+  return null;
+}
+function tkFresh(){ return !!spot && lastOk && (Date.now() - lastOk) <= 30000; }
+// touch: did this hour's high/low reach the strike? (Coinbase 1-min highs/lows + live spot)
+function tkTouch(K, hl){
+  if (!hl) return null;
+  if (hl.lo <= K && hl.hi >= K) return {hit: true, gap: 0, which: spot != null && K > spot ? 'high' : 'low'};
+  const gap = K > hl.hi ? K - hl.hi : hl.lo - K;
+  return {hit: false, gap, which: K > hl.hi ? 'high' : 'low'};
+}
+function tkRowTags(K, hl){
+  let s = '';
+  const t = tkTouch(K, hl);
+  if (t && t.hit) s += ' <span class="tkTouch hit" title="this hour\'s ' + t.which + ' reached this strike">⚠ hit this hr</span>';
+  else if (t && t.gap <= 50) s += ' <span class="tkTouch near" title="this hour came within $' + Math.round(t.gap) + '">near ' + tkD(t.gap) + '</span>';
+  tkPositions.forEach((p, i) => { if (Math.abs(p.K - K) < 0.5) s += ' <span class="tkMine" style="background:' + TK_COLORS[i % 3] + '">MY ' + p.side.toUpperCase() + '</span>'; });
+  return s;
+}
+// sd room at every completed minute of this hour (same max(sd15, sd60) math as the table), for the per-position sparkline
+let tkSparkCache = {key: '', closes: null, sds: null};
+function tkRoomSeries(p, nowSec, r){
+  const hourStart = p.close - 3600, newest = Math.floor(nowSec / 60) * 60 - 60;
+  const key = newest + '|' + candles.size;
+  if (tkSparkCache.key !== key){
+    const closes = new Map(); for (const [t, c] of candles) if (t + 60 <= nowSec && c[4] > 0) closes.set(t, c[4]);
+    tkSparkCache = {key, closes, sds: new Map()};
+  }
+  const C = tkSparkCache, out = [];
+  for (let t = hourStart; t <= newest && t < p.close; t += 60){
+    const px = C.closes.get(t); if (px == null) continue;
+    if (!C.sds.has(t)) C.sds.set(t, sdAt(C.closes, t));
+    const sdv = C.sds.get(t), ml = (p.close - (t + 60)) / 60;
+    if (!(sdv > 0) || ml <= 0) continue;
+    out.push({m: (t + 60 - hourStart) / 60, room: tkRoom(p.side, p.K, px, px * sdv * Math.sqrt(ml))});
+  }
+  if (r && r.one_sd_usd && !r.stale) out.push({m: (nowSec - hourStart) / 60, room: tkRoom(p.side, p.K, spot, r.one_sd_usd), live: true});
+  return out;
+}
+function tkSparkSvg(ser, p){
+  if (ser.length < 2) return '';
+  const W = 320, H = 64, L = 22, R = 4, T = 4, B = 12, pw = W - L - R, ph = H - T - B;
+  let hi = 3, lo = -0.5; for (const s of ser){ hi = Math.max(hi, Math.min(6, s.room)); lo = Math.min(lo, Math.max(-3, s.room)); }
+  const X = m => L + pw * Math.max(0, Math.min(60, m)) / 60, Y = v => T + ph * (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo);
+  let g = '<rect class="bSafe" x="' + L + '" y="' + Y(hi).toFixed(1) + '" width="' + pw + '" height="' + (Y(TK_SAFE) - Y(hi)).toFixed(1) + '"/>'
+    + '<rect class="bWatch" x="' + L + '" y="' + Y(TK_SAFE).toFixed(1) + '" width="' + pw + '" height="' + (Y(TK_WATCH) - Y(TK_SAFE)).toFixed(1) + '"/>'
+    + '<rect class="bDanger" x="' + L + '" y="' + Y(TK_WATCH).toFixed(1) + '" width="' + pw + '" height="' + (Y(lo) - Y(TK_WATCH)).toFixed(1) + '"/>';
+  for (const v of [0, TK_WATCH, TK_SAFE, 2]) if (v <= hi && v >= lo) g += '<text x="' + (L - 3) + '" y="' + (Y(v) + 3).toFixed(1) + '" text-anchor="end">' + v + '</text>';
+  const bm = (p.added - (p.close - 3600)) / 60;
+  if (bm > 0 && bm < 60) g += '<line class="buy" x1="' + X(bm).toFixed(1) + '" x2="' + X(bm).toFixed(1) + '" y1="' + T + '" y2="' + (T + ph) + '"/><text x="' + (X(bm) + 2).toFixed(1) + '" y="' + (T + 8) + '">bought</text>';
+  for (const m of [0, 15, 30, 45, 60]) g += '<text x="' + X(m).toFixed(1) + '" y="' + (H - 2) + '" text-anchor="' + (m === 0 ? 'start' : m === 60 ? 'end' : 'middle') + '">:' + String(m).padStart(2, '0') + '</text>';
+  g += '<polyline style="stroke:' + p.color + '" points="' + ser.map(s => X(s.m).toFixed(1) + ',' + Y(s.room).toFixed(1)).join(' ') + '"/>';
+  const l = ser[ser.length - 1];
+  g += '<circle cx="' + X(l.m).toFixed(1) + '" cy="' + Y(l.room).toFixed(1) + '" r="2.6" style="fill:' + p.color + '"/>';
+  return '<div class="tkSpark"><div class="lab"><span>sd room this hour (green ≥ 1.5 safe · amber 0.8–1.5 watch · red &lt; 0.8)</span></div><svg viewBox="0 0 ' + W + ' ' + H + '">' + g + '</svg></div>';
+}
+// ---- hour roll: settle positions from the hour's last 1-min Coinbase candle (approximate; Kalshi uses the 60-s BRTI average) ----
+function tkRoll(nowSec){
+  let changed = false;
+  const keep = [], done = [];
+  for (const p of tkPositions){
+    if (nowSec < p.close){ keep.push(p); continue; }
+    const c = candles.get(p.close - 60);
+    if (c && c[4] > 0){
+      const px = c[4], won = p.side === 'yes' ? px >= p.K : px < p.K;
+      const cost = p.n * p.paid / 100, fee = tkFee(p.n, p.paid);
+      done.push({side: p.side, K: p.K, n: p.n, paid: p.paid, settle: px, won, pl: won ? p.n - cost - fee : -(cost + fee)});
+      changed = true;
+    } else if (nowSec - p.close > 600){ done.push({side: p.side, K: p.K, n: p.n, paid: p.paid, settle: null, won: null, pl: null}); changed = true; }
+    else keep.push(p);
+  }
+  if (changed){
+    tkPositions = keep; tkStore(TK_KEY, tkPositions);
+    tkLast = {close: Math.floor(nowSec / 3600) * 3600, items: done}; tkStore(TK_LAST_KEY, tkLast);
+  }
+}
+function tkPosHtml(p, i, r, nowSec, hl, mv){
+  p.color = TK_COLORS[i % 3];
+  const cost = p.n * p.paid / 100, fee = tkFee(p.n, p.paid);
+  const winPL = p.n - cost - fee, losePL = -(cost + fee);
+  const head = '<div class="tkPosHead"><div class="tkPosName"><span class="sw"></span>' + p.side.toUpperCase() + ' ' + tkKTxt(p.K)
+    + '<small>' + (Math.round(p.n * 100) / 100) + ' @ ' + tkC(p.paid) + ' · ' + tkD(cost, 2) + ' in</small></div>';
+  const rm = '<button type="button" class="tkBtn sm" data-rm="' + tkEsc(p.id) + '" aria-label="remove position">✕ remove</button>';
+  if (nowSec >= p.close){
+    return '<div class="tkPos" style="--pc:' + p.color + '">' + head + rm + '</div><div class="tkHold done"><div class="t">HOUR CLOSED · SETTLING…</div><div class="s">waiting for the last 1-min candle to score it</div></div></div>';
+  }
+  const fresh = tkFresh();
+  const oneSd = (r && !r.stale) ? r.one_sd_usd : null;
+  const room = (fresh && oneSd) ? tkRoom(p.side, p.K, spot, oneSd) : null;
+  const fair = room != null ? phi(room) * 100 : null;
+  const edge = fair != null ? fair - p.paid : null;
+  const dist = fresh ? (p.side === 'yes' ? spot - p.K : p.K - spot) : null;   // + = on his winning side
+  const lt = tkLight(room);
+  // bail line: NO wins below the strike, so its bail line is below the strike and it is HIT when BTC rises to it; YES the mirror
+  const hitNow = fresh && (p.side === 'no' ? spot >= p.bail : spot <= p.bail);
+  if (hitNow && !p.hitAt){ p.hitAt = nowSec; tkStore(TK_KEY, tkPositions); }
+  const bailGap = fresh ? (p.side === 'no' ? p.bail - spot : spot - p.bail) : null;
+  let hold;
+  if (!fresh) hold = '<div class="tkHold wait"><div class="t">waiting for a live price…</div></div>';
+  else if (hitNow) hold = '<div class="tkHold hit"><div class="t">BAIL LINE HIT</div><div class="s">BTC ' + tkD(spot) + ' crossed your bail line ' + tkD(p.bail) + ' (' + tkD(Math.abs(bailGap)) + ' past it)</div><div class="rem">This is the exit you picked before you bought.</div></div>';
+  else if (p.hitAt) hold = '<div class="tkHold back"><div class="t">HOLD · back on your side</div><div class="s">BTC is ' + tkD(bailGap) + ' from your bail line ' + tkD(p.bail) + ' · it crossed at ' + mcPT(p.hitAt) + ' PT</div><div class="rem">Decided before you bought: hold unless the line breaks.</div></div>';
+  else hold = '<div class="tkHold"><div class="t">HOLD · bail line not hit</div><div class="s">BTC is ' + tkD(bailGap) + ' from your bail line ' + tkD(p.bail) + '</div><div class="rem">Decided before you bought: hold unless the line breaks.</div></div>';
+  const stat = (lab, val, cls) => '<div><span>' + lab + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + val + '</b></div>';
+  const stats = '<div class="tkStats">'
+    + stat('sd room now', room == null ? '—' : room.toFixed(2) + ' sd', room == null ? '' : (room >= TK_SAFE ? 'pos' : (room < TK_WATCH ? 'neg' : '')))
+    + stat('cautious fair', fair == null ? '—' : (fair >= 99.5 ? '99.5%+' : fair.toFixed(1) + '%'))
+    + stat('edge vs paid', edge == null ? '—' : (edge >= 0 ? '+' : '−') + tkC(Math.abs(edge)), edge == null ? '' : (edge >= 0 ? 'pos' : 'neg'))
+    + stat('BTC to strike', dist == null ? '—' : (dist >= 0 ? tkD(dist) + ' safe side' : tkD(dist) + ' WRONG side'), dist == null ? '' : (dist >= 0 ? '' : 'neg'))
+    + stat('payout if win', tkD(p.n, 2))
+    + stat('P&L if win', '+' + tkD(winPL, 2), 'pos')
+    + stat('P&L if lose', '−' + tkD(-losePL, 2), 'neg')
+    + stat('est. fee', tkD(fee, 2))
+    + '</div>';
+  const lines = [];
+  const t = tkTouch(p.K, hl);
+  if (t) lines.push(t.hit ? '<div class="ln warn">⚠ <b>Tested:</b> this hour\'s ' + t.which + ' already reached your strike. That alone doesn\'t predict the close; the sd room does.</div>'
+                         : '<div class="ln good">Not touched this hour · closest was ' + tkD(t.gap) + ' away (hour ' + t.which + ' ' + tkD(t.which === 'high' ? hl.hi : hl.lo) + ')</div>');
+  if (mv != null && fresh){
+    const toward = (p.K - spot) * mv > 0, sp = Math.abs(mv), ml = Math.max(0, r ? r.mins_left : 0);
+    if (sp < 3) lines.push('<div class="ln">Flat over the last 3 min (' + tkSD(mv) + '/min) <small>· tiebreaker only</small></div>');
+    else if (toward){ const eta = Math.abs(p.K - spot) / sp;
+      lines.push('<div class="ln ' + (eta < ml ? 'bad' : 'warn') + '">▲ Moving <b>toward</b> your strike at ' + tkD(sp) + '/min' + (eta < 60 ? ' · this pace reaches it in ~' + Math.max(1, Math.round(eta)) + ' min (' + bpMin(ml) + ' left)' : '') + ' <small>· tiebreaker only: trend didn\'t predict the close</small></div>'); }
+    else lines.push('<div class="ln good">▼ Drifting <b>away</b> from your strike at ' + tkD(sp) + '/min <small>· tiebreaker only</small></div>');
+  }
+  if (r && r.mins_left <= 1 && r.mins_left > 0) lines.push('<div class="ln warn">Final minute: Kalshi settles on the 60-second average, so one last spike moves it less than it looks.</div>');
+  const ser = tkRoomSeries(p, nowSec, r);
+  return '<div class="tkPos" style="--pc:' + p.color + '">' + head + '<span class="tkLight ' + lt.cls + '"><i></i>' + lt.lab + '</span></div>'
+    + hold + stats + '<div class="tkLines">' + lines.join('') + '</div>' + tkSparkSvg(ser, p)
+    + '<div style="margin-top:8px;text-align:right">' + rm + '</div></div>';
+}
+let tkPosHtmlLast = '';
+function tkRenderPositions(){
+  const list = $('tkPosList'); if (!list) return;
+  const nowSec = Date.now() / 1000;
+  tkRoll(nowSec);
+  const r = (spot && candles.size) ? sdRoom(candles, spot, nowSec) : null;
+  const hl = tkHourHL(nowSec), mv = tkMove3(nowSec);
+  let h = '';
+  if (!tkPositions.length) h = '<div class="tkEmpty">No positions this hour. After you buy, add it above with your bail line, then let the page do the worrying.</div>';
+  else tkPositions.forEach((p, i) => { h += tkPosHtml(p, i, r, nowSec, hl, mv); });
+  if (h !== tkPosHtmlLast){ list.innerHTML = h; tkPosHtmlLast = h; }
+  const badge = $('tkPosBadge');
+  if (badge){
+    const hits = tkPositions.filter(p => tkFresh() && (p.side === 'no' ? spot >= p.bail : spot <= p.bail)).length;
+    badge.textContent = !tkPositions.length ? 'none' : (hits ? hits + ' BAIL LINE HIT' : tkPositions.length + ' open · HOLD');
+    badge.className = 'badge' + (tkPositions.length && !hits ? ' on' : '');
+  }
+  const add = $('tkAdd'); if (add) add.disabled = tkPositions.length >= TK_MAX;
+  const last = $('tkLast');
+  if (last){
+    const ok = tkLast && tkLast.items && tkLast.items.length && nowSec - tkLast.close < 3 * 3600;
+    last.hidden = !ok;
+    if (ok){
+      last.innerHTML = '<b>Last hour (closed ' + ptHour12(tkLast.close) + ' PT):</b> ' + tkLast.items.map(x => x.side.toUpperCase() + ' ' + tkK0(x.K) + ' → '
+        + (x.won == null ? 'no candle to score' : (x.won ? '<span class="ok">likely WON</span> ' : '<span class="no">likely LOST</span> ') + '(' + (x.pl >= 0 ? '+' : '−') + tkD(Math.abs(x.pl), 2) + ', close ≈ ' + tkD(x.settle) + ')')).join(' · ')
+        + ' <span class="mut">· approx from Coinbase, the official result uses the BRTI average</span> <button type="button" class="tkBtn sm" id="tkLastClr">clear</button>';
+    }
+  }
+}
+// ---- add / remove ----
+function tkSetSide(group, side){ group.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.side === side)); }
+function tkAddPosition(){
+  const err = $('tkErr'); err.textContent = '';
+  const side = tkForm.side, K = tkSnapK($('tkK').value), n = tkNum($('tkN').value), paid = tkNum($('tkP').value), bRaw = tkNum($('tkB').value);
+  if (side !== 'yes' && side !== 'no'){ err.textContent = 'Pick YES or NO.'; return; }
+  if (K == null){ err.textContent = 'Type the strike, like 50900.'; return; }
+  if (!(n > 0)){ err.textContent = 'Type how many contracts.'; return; }
+  if (!(paid > 0 && paid < 100)){ err.textContent = 'Type the price you paid in cents (1–99).'; return; }
+  if (tkPositions.length >= TK_MAX){ err.textContent = 'Max 3 positions per hour.'; return; }
+  const K0 = K + 0.01;
+  let bail;
+  if (bRaw == null || bRaw === 0) bail = side === 'no' ? K0 - TK_BAIL_DEFAULT : K0 + TK_BAIL_DEFAULT;
+  else if (bRaw < 5000) bail = side === 'no' ? K0 - Math.abs(bRaw) : K0 + Math.abs(bRaw);
+  else bail = bRaw;
+  if (side === 'no' && bail > K0){ err.textContent = 'For NO the bail line goes below the strike (between BTC and your strike).'; return; }
+  if (side === 'yes' && bail < K0 - 0.01){ err.textContent = 'For YES the bail line goes above the strike (between BTC and your strike).'; return; }
+  const nowSec = Date.now() / 1000;
+  tkPositions.push({id: 'p' + Date.now().toString(36), side, K, n, paid, bail: Math.round(bail * 100) / 100, close: (Math.floor(nowSec / 3600) + 1) * 3600, added: nowSec, hitAt: 0});
+  tkStore(TK_KEY, tkPositions);
+  if (tkFresh() && (side === 'no' ? spot >= bail : spot <= bail)) err.textContent = 'Heads-up: BTC is already past that bail line.';
+  ['tkK', 'tkN', 'tkP', 'tkB'].forEach(id => { $(id).value = ''; });
+  tkForm = {side: '', K: '', n: '', p: '', b: ''}; tkStore(TK_FORM_KEY, tkForm); tkSetSide($('tkForm'), '');
+  tkPosHtmlLast = ''; tkRenderPositions(); renderSd();
+}
+// ---- deal checker ----
+function tkDealCompute(){
+  const K = tkSnapK(tkDeal.K);
+  if (K == null) return {msg: 'Type a strike, side and the ask from the Kalshi app.'};
+  const nowSec = Date.now() / 1000;
+  const r = (spot && candles.size) ? sdRoom(candles, spot, nowSec) : null;
+  if (!r || r.stale || !r.one_sd_usd || !tkFresh()) return {msg: 'Waiting for fresh data…'};
+  const side = (tkDeal.side === 'yes' || tkDeal.side === 'no') ? tkDeal.side : (K > spot ? 'no' : 'yes');
+  const room = tkRoom(side, K, spot, r.one_sd_usd), fair = phi(room) * 100;
+  let ask = tkNum(tkDeal.ask), askSrc = 'typed';
+  const q = sdQuoteFor(r.event, K), live = q ? (side === 'yes' ? q.yes : q.no) : null;
+  if (!(ask > 0) && live > 0){ ask = Math.round(live * 100); askSrc = 'feed'; }
+  return {K, side, auto: tkDeal.side !== side, room, fair, ask: ask > 0 && ask < 100 ? ask : null, askSrc, live: live > 0 ? Math.round(live * 100) : null, r, nowSec};
+}
+function tkRenderDeal(){
+  const out = $('tkDealOut'); if (!out) return;
+  const winB = $('tkDealWin');
+  const ml = Math.max(0, (Math.floor(Date.now() / 1000 / 3600) + 1) * 3600 - Date.now() / 1000) / 60;
+  const w = pbWindow(ml);
+  if (winB){ winB.textContent = w.state === 'open' ? 'BUY WINDOW NOW' : (w.state === 'before' ? 'window in ' + bpMin(w.secs / 60) : 'past the window'); winB.className = 'badge' + (w.state === 'open' ? ' on' : ''); }
+  tkSetSide($('tkDSide'), tkDeal.side);
+  const d = tkDealCompute();
+  if (d.msg){ out.innerHTML = '<div class="tkVerdict na"><div class="v">' + d.msg + '</div></div>'; return; }
+  let cls, v, why;
+  const sideTxt = d.side.toUpperCase() + ' ' + tkKTxt(d.K) + (d.auto ? ' <span class="mut">(side auto: the outside-the-cone side)</span>' : '');
+  if (d.room < TK_SKIP_SD){ cls = 'skip'; v = 'SKIP · inside the cone'; why = 'Only ' + d.room.toFixed(2) + ' sd of room. Inside ±1 sd it is close to a coin flip at these prices.'; }
+  else if (d.ask == null){ cls = 'na'; v = 'Type the ask'; why = d.room.toFixed(2) + ' sd room · cautious fair ' + d.fair.toFixed(1) + '% · a deal is ' + Math.max(1, Math.floor(d.fair - TK_DEAL_C - tkFeePerC(d.fair))) + '¢ or less'; }
+  else {
+    const fee = tkFeePerC(d.ask), be = d.ask + fee, edge = d.fair - be;
+    if (edge >= TK_DEAL_C){ cls = 'deal'; v = 'DEAL'; } else if (edge > -TK_DEAL_C){ cls = 'fair'; v = 'FAIR · no real edge'; } else { cls = 'over'; v = 'OVERPRICED'; }
+    why = (edge >= 0 ? '+' : '−') + tkC(Math.abs(edge)) + ' vs fair after the fee · ' + d.room.toFixed(2) + ' sd room' + (d.room < TK_TIGHT_SD ? ' (tight: playbook wants ≥ 1.2, ideal ≥ 2)' : (d.room >= 2 ? ' (ideal ≥ 2)' : ''));
+  }
+  let h = '<div class="small" style="margin-top:8px">' + sideTxt + ' · ' + tkSD(d.side === 'yes' ? spot - d.K : d.K - spot) + ' on your side · 1 sd ±' + tkD(d.r.one_sd_usd) + '</div>'
+    + '<div class="tkVerdict ' + cls + '"><div class="v">' + v + '</div><div class="s">' + why + '</div></div>';
+  if (d.ask != null){
+    const be = d.ask + tkFeePerC(d.ask), risk = be, gain = 100 - be, wipes = gain > 0 ? Math.round(risk / gain) : null;
+    h += '<div class="tkBE"><div><span>break-even win rate</span><b>' + be.toFixed(1) + '%</b></div><div><span>cautious fair</span><b>' + (d.fair >= 99.5 ? '99.5%+' : d.fair.toFixed(1) + '%') + '</b></div></div>'
+      + '<div class="tkBar" title="green = fair, amber = break-even"><i class="a" style="left:calc(' + Math.min(99.5, Math.max(0, (be - 50) * 2)).toFixed(1) + '% - 1px)"></i><i class="f" style="left:calc(' + Math.min(99.5, Math.max(0, (d.fair - 50) * 2)).toFixed(1) + '% - 1px)"></i></div>'
+      + '<div class="small mut" style="margin-top:4px">bar = 50% → 100% · amber break-even, green fair. Risk ' + tkC(risk) + ' to make ' + tkC(gain) + ' per contract' + (wipes && wipes > 1 ? ': one loss wipes out about ' + wipes + ' wins.' : '.') + (d.askSrc === 'feed' ? ' Ask from the box feed.' : '') + '</div>';
+  }
+  if (d.live != null && d.askSrc !== 'feed') h += '<div class="small mut" style="margin-top:4px">Box feed ask right now: ' + d.live + '¢</div>';
+  const hl = tkHourHL(d.nowSec), t = tkTouch(d.K, hl), mv = tkMove3(d.nowSec), lines = [];
+  lines.push('<div class="ln ' + (w.state === 'open' ? 'good' : 'warn') + '">' + (w.state === 'open' ? 'In the 10–8 min buy window.' : (w.state === 'before' ? 'Before the 10–8 min window (opens in ' + bpMin(w.secs / 60) + '). Cones shrink, asks usually get better.' : 'Past the window: less time for the edge to show, prices are mostly 97–99¢.')) + '</div>');
+  if (t) lines.push(t.hit ? '<div class="ln warn">⚠ This hour already reached this strike (hour ' + t.which + ').</div>' : '<div class="ln good">Not touched this hour (closest ' + tkD(t.gap) + ').</div>');
+  if (mv != null && Math.abs(mv) >= 3){ const toward = (d.K - spot) * mv > 0; lines.push('<div class="ln ' + (toward ? 'warn' : 'good') + '">' + (toward ? '▲ Moving toward it' : '▼ Drifting away') + ' at ' + tkD(Math.abs(mv)) + '/min <small>· tiebreaker only</small></div>'); }
+  h += '<div class="tkLines">' + lines.join('') + '</div>';
+  if (d.ask != null && cls !== 'skip') h += '<div style="margin-top:8px"><button type="button" class="tkBtn" id="tkUseDeal">Bought it? Add as my position ↑</button></div>';
+  out.innerHTML = h;
+}
+// ---- wiring ----
+(function tkWire(){
+  const f = $('tkForm'); if (!f) return;
+  const ids = {tkK: 'K', tkN: 'n', tkP: 'p', tkB: 'b'};
+  for (const id in ids){ const el = $(id); el.value = tkForm[ids[id]] || ''; el.addEventListener('input', () => { tkForm[ids[id]] = el.value; tkStore(TK_FORM_KEY, tkForm); }); }
+  tkSetSide(f, tkForm.side);
+  f.querySelector('.tkSideSel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tkForm.side = b.dataset.side; tkStore(TK_FORM_KEY, tkForm); tkSetSide(f, tkForm.side); });
+  $('tkAdd').addEventListener('click', tkAddPosition);
+  $('tkPosCard').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.rm){ if (!window.confirm('Remove this position from the tracker? (This does not sell anything.)')) return; tkPositions = tkPositions.filter(p => p.id !== b.dataset.rm); tkStore(TK_KEY, tkPositions); tkPosHtmlLast = ''; tkRenderPositions(); renderSd(); }
+    else if (b.id === 'tkLastClr'){ tkLast = null; tkStore(TK_LAST_KEY, null); tkRenderPositions(); }
+  });
+  const dk = $('tkDK'), da = $('tkDA');
+  dk.value = tkDeal.K || ''; da.value = tkDeal.ask || '';
+  dk.addEventListener('input', () => { tkDeal.K = dk.value; tkStore(TK_DEAL_KEY, tkDeal); tkRenderDeal(); });
+  da.addEventListener('input', () => { tkDeal.ask = da.value; tkStore(TK_DEAL_KEY, tkDeal); tkRenderDeal(); });
+  $('tkDSide').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tkDeal.side = tkDeal.side === b.dataset.side ? '' : b.dataset.side; tkStore(TK_DEAL_KEY, tkDeal); tkRenderDeal(); });
+  $('tkDealCard').addEventListener('click', e => {
+    const b = e.target.closest('#tkUseDeal'); if (!b) return;
+    const d = tkDealCompute(); if (d.msg) return;
+    tkForm.side = d.side; tkForm.K = String(Math.round(d.K + 0.01)); tkForm.p = d.ask != null ? String(d.ask) : ''; tkStore(TK_FORM_KEY, tkForm);
+    $('tkK').value = tkForm.K; $('tkP').value = tkForm.p; tkSetSide(f, tkForm.side);
+    $('tkPosCard').scrollIntoView({behavior: 'smooth', block: 'start'}); setTimeout(() => $('tkN').focus(), 350);
+  });
+})();
+function mcSetMode(m){ tkChartMode = m === 'line' ? 'line' : 'candle'; try { localStorage.setItem(TK_MODE_KEY, tkChartMode); } catch (e) {} renderSd(); }
+// chart hook: y-range extension for my strikes / bail lines that are within reach
+function tkChartLevels(){ return tkPositions.map((p, i) => ({p, color: TK_COLORS[i % 3]})); }
+// crosshair hook: sd room of each of my positions at the hovered price
+function tkCrossTxt(M, price, m){
+  if (!tkPositions.length || !M || !M.coneUnit) return '';
+  const ml = Math.max(0.05, 60 - m), one = M.coneUnit * Math.sqrt(ml);
+  return tkPositions.map((p, i) => ' · <span style="color:' + TK_COLORS[i % 3] + '">my ' + p.side.toUpperCase() + ' ' + tkK0(p.K) + ': ' + ((p.side === 'yes' ? price - p.K : p.K - price) / one).toFixed(2) + ' sd</span>').join('');
+}
+window.__tk = {get positions(){ return tkPositions; }, get mode(){ return tkChartMode; }};   // read-only test handle
+setInterval(() => { tkRenderPositions(); tkRenderDeal(); }, 1000);
+tkRenderPositions(); tkRenderDeal();
+// ======================= END TRADE KIT =======================
 
 function render(){
   const now = Date.now() / 1000;
