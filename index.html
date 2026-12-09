@@ -1,0 +1,2881 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BTC Volatility Meter</title>
+<style>
+:root{--bg:#0e1116;--card:#171c24;--fg:#e8edf3;--mut:#8b96a5;--line:#262d38;--calm:#2fbf71;--normal:#e0b43a;--wild:#e5484d;--acc:#5aa9ff}
+@media (prefers-color-scheme: light){:root{--bg:#f3f5f8;--card:#fff;--fg:#141922;--mut:#5d6877;--line:#dde2ea;--calm:#16a05a;--normal:#b98a00;--wild:#d62d33;--acc:#1769d1}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:max(10px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 8px;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.spot{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.mut{color:var(--mut)}
+.small{font-size:13px}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid var(--line)}
+.badge.on{background:var(--calm);color:#fff;border-color:transparent}
+.big{font-size:56px;font-weight:800;letter-spacing:.02em;line-height:1.05;margin:2px 0 4px}
+.l-CALM{color:var(--calm)}.l-NORMAL{color:var(--normal)}.l-WILD{color:var(--wild)}
+.bar{position:relative;height:10px;border-radius:6px;margin:10px 0 4px;background:linear-gradient(90deg,var(--calm) 0 33%,var(--normal) 33% 67%,var(--wild) 67% 100%);opacity:.9}
+.bar i{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:var(--fg);transform:translateX(-2px);box-shadow:0 0 0 2px var(--card)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid div b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line);font-size:15px}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--mut);font-weight:600}
+tr:last-child td{border-bottom:0}
+.hi{color:var(--calm);font-weight:600}.lo{color:var(--wild);font-weight:600}
+.warn{color:var(--wild);font-size:13px;margin-top:4px}
+button{font:inherit;font-size:13px;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+#hide{display:none}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cgrid div b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.badge.off{color:var(--mut)}
+.ok{color:var(--calm);font-weight:600}.no{color:var(--wild);font-weight:600}
+@media (max-width:380px){.cgrid{grid-template-columns:1fr}.cgrid div b{font-size:14px}#calmStrikes th,#calmStrikes td{font-size:13px;padding:6px 3px}}
+#calmStrikes td:first-child{white-space:nowrap}
+.sdTop{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin-top:4px}
+.sdBig{font-size:40px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.sdStale{display:inline-block;background:var(--wild);color:#fff;font-weight:800;font-size:26px;padding:6px 14px;border-radius:10px;letter-spacing:.04em}
+#sdTbl th,#sdTbl td{padding:6px 4px}
+#sdTbl td.c{border-radius:0}
+#sdTbl td:not(:first-child){white-space:nowrap}
+#sdTbl td:first-child{white-space:nowrap}
+.b-red{background:rgba(229,72,77,.85);color:#fff;font-weight:700}
+.b-amber{background:rgba(224,180,58,.8);color:#1a1400;font-weight:700}
+.b-lg{background:rgba(120,214,140,.55);color:#06210f;font-weight:700}
+.b-deep{background:#19d35f;color:#021a0a;font-weight:800}
+@media (prefers-color-scheme: light){.b-lg{background:#b9ecc4;color:#06210f}.b-deep{background:#12b84f;color:#fff}.b-amber{background:#f3cf5e}}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.legend span{font-size:12px;padding:2px 8px;border-radius:6px}
+.spotRow td{border-top:2px dashed var(--mut);border-bottom:2px dashed var(--mut);font-style:italic}
+@media (max-width:480px){#sdTbl th,#sdTbl td{font-size:12px;padding:6px 2px}.sdBig{font-size:34px}}
+/* GOOD SETUP light */
+#gsCard{transition:background .3s,border-color .3s}
+.gsRow{display:flex;gap:14px;align-items:center}
+.gsLamp{width:74px;height:74px;border-radius:50%;flex:0 0 74px;background:radial-gradient(circle at 35% 30%,#5a6473,#3a4250 60%,#2b323d);border:3px solid #2a313c;transition:background .3s}
+.gsLamp.green{background:radial-gradient(circle at 35% 30%,#c9ffdc,#22e06a 55%,#0c9a42);border-color:#19d35f;box-shadow:0 0 18px 6px rgba(34,224,106,.65)}
+.gsLamp.deep{background:radial-gradient(circle at 35% 30%,#f0fff5,#3dff86 50%,#12c852);border-color:#5dff9c;box-shadow:0 0 26px 12px rgba(61,255,134,.95);animation:gsPulse 1.3s ease-in-out infinite}
+.gsLamp.amber{background:radial-gradient(circle at 35% 30%,#ffecb3,#e8bb3c 60%,#a67c00);border-color:#e0b43a;box-shadow:0 0 16px 5px rgba(224,180,58,.6)}
+@keyframes gsPulse{0%,100%{box-shadow:0 0 14px 4px rgba(61,255,134,.55);transform:scale(1)}50%{box-shadow:0 0 40px 18px rgba(61,255,134,1);transform:scale(1.06)}}
+@media (prefers-reduced-motion: reduce){.gsLamp.deep{animation:none}}
+.gsBody{flex:1;min-width:0}
+.gsHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gsHead h2{margin:0}
+.gsTitle{font-size:27px;font-weight:800;line-height:1.1;margin:2px 0;letter-spacing:.01em;white-space:nowrap}
+.gsTitle.green,.gsTitle.deep{color:#2ee56f}.gsTitle.amber{color:var(--normal)}.gsTitle.off{color:var(--mut)}
+.gsTag{display:inline-block;font-size:14px;font-weight:800;padding:2px 8px;border-radius:6px;background:#3dff86;color:#021a0a;vertical-align:middle;margin-left:6px}
+.gsBest{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.gsWhy{font-size:16px;color:var(--mut);margin-top:2px}
+#gsCard.s-green{border-color:#19d35f}#gsCard.s-deep{border-color:#3dff86;box-shadow:0 0 22px rgba(61,255,134,.35)}#gsCard.s-amber{border-color:#e0b43a}
+#gsChime{font-size:12px;padding:3px 8px;white-space:nowrap}
+@media (max-width:380px){.gsLamp{width:62px;height:62px;flex-basis:62px}.gsTitle{font-size:26px}.gsBest{font-size:16px}}
+/* THIS HOUR chart */
+.hourNet{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:4px}
+.hourNet .up{color:var(--calm)}.hourNet .dn{color:var(--wild)}
+#hourSvg{display:block;margin-top:6px;font-variant-numeric:tabular-nums}
+#hourSvg text{font-family:inherit;fill:var(--mut);font-size:10px}
+#hourSvg .hz{stroke:var(--mut);stroke-width:1}
+#hourSvg .hgrid{stroke:var(--line);stroke-width:1}
+#hourSvg .hwin{fill:rgba(90,169,255,.13)}
+#hourSvg .hbot{stroke:var(--acc);stroke-width:1.5;stroke-dasharray:5 4}
+#hourSvg .hbotT{fill:var(--acc);font-weight:700}
+#hourSvg .hwinT{fill:var(--acc);font-weight:600}
+/* TREND row */
+.trendBox{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.trendGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.trendCell{border:1px solid var(--line);border-radius:10px;padding:6px 3px;text-align:center;font-variant-numeric:tabular-nums}
+.trendCell .h{font-size:12px;color:var(--mut);font-weight:600}
+.trendCell .a{font-size:22px;font-weight:800;line-height:1.15}
+.trendCell .u{font-size:15px;font-weight:700}
+.trendCell .s{font-size:12px;color:var(--mut)}
+.avgMove{font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}
+.t-up{color:var(--calm)}.t-down{color:var(--wild)}.t-flat{color:var(--mut)}
+@media (max-width:380px){.trendCell .a{font-size:19px}.trendCell .u{font-size:13px}}
+/* personal KILL BOT button (top card, right of the BTC price) */
+.spotTop{align-items:center;flex-wrap:nowrap}
+.killSide{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-left:auto;flex:0 0 auto}
+button.killBtn{background:#d7262e;color:#fff;border:2px solid #ff6b70;border-radius:12px;font-weight:800;font-size:16px;letter-spacing:.06em;min-height:48px;min-width:116px;padding:10px 16px;cursor:pointer;box-shadow:0 3px 0 #8a1419,0 0 0 3px rgba(215,38,46,.18);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button.killBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #8a1419}
+button.killBtn:disabled{opacity:.6;cursor:default}
+.killMsg{font-size:14px;font-weight:600;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--line)}
+.killMsg.ok{color:var(--calm);border-color:var(--calm)}
+.killMsg.err{color:var(--wild);border-color:var(--wild)}
+.killMsg.sending{color:var(--mut)}
+
+/* ======================= REDESIGN (Dec 8, 2026): sectioned neon dark theme — visual only ======================= */
+/* Always dark, even if the device is set to light mode */
+:root, :root:root{color-scheme:dark;--bg:#07080f;--card:#11152a;--card2:#161b36;--fg:#edf0ff;--mut:#98a2c8;--line:#262c4d;
+  --calm:#34e08a;--normal:#ffc53d;--wild:#ff4d6d;--acc:#5cc8ff;--neon:#b06cff;--pink:#ff5fd2}
+@media (prefers-color-scheme: light){
+  :root{--bg:#07080f;--card:#11152a;--fg:#edf0ff;--mut:#98a2c8;--line:#262c4d;--calm:#34e08a;--normal:#ffc53d;--wild:#ff4d6d;--acc:#5cc8ff}
+  .b-lg{background:rgba(52,224,138,.30);color:#c9ffe2}.b-deep{background:rgba(52,224,138,.62);color:#02140a}.b-amber{background:rgba(255,197,61,.34);color:#ffe6a3}
+}
+html{background:var(--bg)}
+body{max-width:none;padding:max(10px,env(safe-area-inset-top)) 10px max(20px,env(safe-area-inset-bottom));
+  background:
+    radial-gradient(900px 420px at 10% -5%, rgba(176,108,255,.20), transparent 60%),
+    radial-gradient(700px 380px at 100% 0%, rgba(92,200,255,.14), transparent 60%),
+    var(--bg);
+  background-attachment:fixed}
+.page{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+
+/* section headings */
+.sec{--sec:var(--neon);min-width:0}
+.secPrice{--sec:var(--acc)}
+.secNow{--sec:var(--pink)}
+.secTrend{--sec:var(--neon)}
+.secCushion{--sec:var(--calm)}
+.secHour{--sec:var(--acc)}
+.secHead{display:flex;align-items:center;gap:10px;margin:4px 2px 10px}
+.secNum{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9px;font-weight:800;font-size:14px;
+  color:#0a0c18;background:linear-gradient(135deg,var(--sec),#fff 180%);box-shadow:0 0 12px color-mix(in srgb,var(--sec) 60%,transparent)}
+.secTitle{margin:0;white-space:nowrap;font-size:19px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--fg);text-shadow:0 0 14px color-mix(in srgb,var(--sec) 55%,transparent)}
+.secSub{margin-left:auto;font-size:12px;color:var(--mut);text-align:right}
+.secHead::after{content:"";flex:1 1 12px;min-width:12px;height:2px;border-radius:2px;background:linear-gradient(90deg,color-mix(in srgb,var(--sec) 75%,transparent),transparent)}
+@media (max-width:400px){.secHead{flex-wrap:wrap;row-gap:2px}.secSub{flex-basis:100%;margin-left:38px;text-align:left}}
+
+/* cards: rounded, glowing colored borders matching state (default = section accent, neutral) */
+.card{--glow:var(--sec,var(--neon));position:relative;margin:0;
+  background:linear-gradient(180deg,var(--card2),var(--card));
+  border:1.5px solid color-mix(in srgb,var(--glow) 55%,transparent);border-radius:18px;padding:14px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.02) inset, 0 0 18px color-mix(in srgb,var(--glow) 22%,transparent), 0 8px 24px rgba(0,0,0,.35)}
+.card h2{color:color-mix(in srgb,var(--glow) 55%,var(--mut));letter-spacing:.1em}
+.badge{border-color:color-mix(in srgb,var(--acc) 40%,var(--line));background:rgba(92,200,255,.08)}
+.badge.on{background:var(--calm);color:#03150b;box-shadow:0 0 12px rgba(52,224,138,.55)}
+
+/* 1. Price & Kill */
+.priceCard{--glow:var(--acc)}
+.kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin-bottom:2px}
+.spot{font-size:40px;letter-spacing:-.01em;line-height:1.05;text-shadow:0 0 18px rgba(92,200,255,.45)}
+.spotWrap{min-width:0}
+.metaRow{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--acc) 30%,transparent)}
+#left b{color:var(--fg);font-variant-numeric:tabular-nums}
+button.killBtn{box-shadow:0 3px 0 #8a1419,0 0 0 3px rgba(215,38,46,.18),0 0 22px rgba(255,77,109,.55)}
+
+/* 2. Right Now */
+.nowGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+/* mood card follows the mood label */
+#meterCard{--glow:var(--neon)}
+#meterCard:has(.l-CALM){--glow:var(--calm)}
+#meterCard:has(.l-NORMAL){--glow:var(--normal)}
+#meterCard:has(.l-WILD){--glow:var(--wild)}
+.big{font-size:52px;text-shadow:0 0 20px currentColor}
+/* good setup card: uses its own s-* state; off = neutral */
+#gsCard{--glow:var(--neon)}
+#gsCard.s-green{--glow:var(--calm);border-color:#19d35f;box-shadow:0 0 22px rgba(34,224,106,.35)}
+#gsCard.s-deep{--glow:#3dff86;border-color:#3dff86;box-shadow:0 0 26px rgba(61,255,134,.5)}
+#gsCard.s-amber{--glow:var(--normal);border-color:#e0b43a;box-shadow:0 0 20px rgba(255,197,61,.32)}
+.gsTitle.green,.gsTitle.deep{color:#3dff86;text-shadow:0 0 16px rgba(61,255,134,.6)}
+/* calm cushion card: ON = green, OFF = neutral */
+#calmCard{--glow:var(--neon)}
+#calmCard:has(#calmLight.on){--glow:var(--calm)}
+#calmLight{font-size:15px;padding:4px 14px}
+
+/* stat tiles */
+.statTiles > div{background:rgba(255,255,255,.035);border:1px solid rgba(160,170,255,.16);border-radius:12px;padding:8px 10px;min-width:0}
+.statTiles > div > span{display:block;margin-bottom:2px}
+.grid.statTiles{gap:8px}
+.sdTop.statTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;margin-top:8px}
+.sdTop.statTiles .sdBig{font-size:34px;color:var(--acc);text-shadow:0 0 14px rgba(92,200,255,.35)}
+.sdTop.statTiles > div:nth-child(2) .sdBig,.sdTop.statTiles > div:nth-child(3) .sdBig{color:var(--fg);text-shadow:none;font-size:26px!important}
+
+/* 3. Trend & Speed */
+.trendCard{--glow:var(--neon)}
+.trendBox{border-top:0;margin-top:0;padding-top:0}
+.avgMove{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:10px;font-size:14px;
+  background:rgba(176,108,255,.10);border:1px solid rgba(176,108,255,.35)}
+.avgMove b{color:var(--fg);font-size:16px}
+.trendGrid{gap:8px;margin-top:10px}
+.trendCell{--tc:var(--neon);border:1.5px solid color-mix(in srgb,var(--tc) 45%,transparent);border-radius:14px;padding:8px 3px;
+  background:rgba(255,255,255,.03);box-shadow:0 0 12px color-mix(in srgb,var(--tc) 14%,transparent)}
+.trendCell:has(.a.t-up){--tc:var(--calm)}
+.trendCell:has(.a.t-down){--tc:var(--wild)}
+.trendCell:has(.a.t-flat){--tc:#7d86b5}
+.trendCell .h{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.trendCell .a{font-size:28px;text-shadow:0 0 12px currentColor}
+.trendCell .u{font-size:17px}
+
+/* 4. Cushion table */
+#sdCard{--glow:var(--acc)}
+#sdTbl{border-collapse:separate;border-spacing:3px 4px}
+#sdTbl th{border-bottom:0;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+#sdTbl td{border-bottom:0;background:rgba(255,255,255,.025);font-size:15px;padding:8px 5px}
+#sdTbl td:first-child{border-radius:10px 0 0 10px;font-weight:700}
+#sdTbl td:last-child{border-radius:0 10px 10px 0}
+#sdTbl td.b-red,#sdTbl td.b-amber,#sdTbl td.b-lg,#sdTbl td.b-deep{border-radius:8px}
+/* room cells: coin flip (<0.3) dimmed red, 0.3-0.6 amber, safe (0.6-1.2) green, DEEP (>=1.2) bright green glow */
+#sdTbl td.b-red{background:rgba(229,72,77,.16);color:#ff8a96;font-weight:600;box-shadow:inset 0 0 0 1px rgba(229,72,77,.25)}
+#sdTbl td.b-amber{background:rgba(255,197,61,.22);color:#ffdd85;font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,197,61,.35)}
+#sdTbl td.b-lg{background:rgba(52,224,138,.34);color:#d8ffe9;font-weight:800;box-shadow:inset 0 0 0 1px rgba(52,224,138,.7)}
+#sdTbl td.b-deep{background:linear-gradient(135deg,#2bff8a,#19d35f);color:#01170a;font-weight:900;box-shadow:inset 0 0 0 1px #8dffbb,0 0 14px rgba(61,255,134,.6)}
+#sdTbl tr.spotRow td{background:transparent;border-top:0;border-bottom:0;color:var(--acc);font-style:normal;font-weight:700;text-align:left;
+  padding:4px 6px;letter-spacing:.02em}
+.legend span{border-radius:8px;font-weight:700}
+.legend .b-red{background:rgba(229,72,77,.18);color:#ff8a96}
+.legend .b-amber{background:rgba(255,197,61,.24);color:#ffdd85}
+.legend .b-lg{background:rgba(52,224,138,.34);color:#d8ffe9}
+.legend .b-deep{background:linear-gradient(135deg,#2bff8a,#19d35f);color:#01170a}
+#sdWin.on{background:var(--calm)}
+
+/* More odds (collapsible, open by default) */
+.moreOdds{margin-top:12px}
+.moreOdds > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;
+  border:1.5px solid rgba(176,108,255,.4);background:rgba(176,108,255,.07);box-shadow:0 0 14px rgba(176,108,255,.12)}
+.moreOdds > summary::-webkit-details-marker{display:none}
+.moreOdds > summary::before{content:"▸";color:var(--neon);font-size:16px;transition:transform .2s}
+.moreOdds[open] > summary::before{transform:rotate(90deg)}
+.sumTitle{font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:14px}
+.oddsGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+.oddsGrid .card{--glow:var(--neon)}
+
+/* 5. This hour's net */
+#hourCard{--glow:var(--acc)}
+#hourCard:has(.hourNet .up){--glow:var(--calm)}
+#hourCard:has(.hourNet .dn){--glow:var(--wild)}
+.hourNet{font-size:34px}
+table td,table th{font-variant-numeric:tabular-nums}
+
+/* small phones */
+@media (max-width:400px){
+  .spot{font-size:32px}
+  button.killBtn{min-width:104px;padding:10px 12px}
+  .secTitle{font-size:17px}
+  .secSub{font-size:11px}
+  .sdTop.statTiles .sdBig{font-size:28px}
+  .sdTop.statTiles > div:nth-child(2) .sdBig,.sdTop.statTiles > div:nth-child(3) .sdBig{font-size:22px!important}
+  #sdTbl td{font-size:12.5px;padding:7px 2px}
+  #sdTbl th{font-size:10px}
+  .trendCell .a{font-size:24px}.trendCell .u{font-size:15px}
+}
+
+/* wide screens: full-width sections in order; Right Now becomes 3 cards side by side */
+@media (min-width:1000px){
+  body{padding:18px 24px 28px}
+  .page{max-width:1180px;grid-template-columns:minmax(0,1fr);gap:22px}
+  .nowGrid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+  .oddsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .spot{font-size:56px}
+  .priceCard .metaRow{font-size:15px}
+  .secTitle{font-size:22px}
+  .card{padding:18px}
+  .trendCell .a{font-size:34px}.trendCell .u{font-size:20px}
+  #sdTbl td{font-size:16px}
+}
+/* ---- live Kalshi prices + value comparison (section 4) ---- */
+#sdTbl th.pth{text-align:center}
+#sdTbl td.px{padding:5px 4px;line-height:1.25;vertical-align:middle;text-align:center;min-width:0}
+#sdTbl td.px .pa{display:block;font-weight:800;font-size:15px}
+#sdTbl td.px .pa small{font-size:9px;font-weight:600;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin-right:3px}
+#sdTbl td.px .pf{display:block;font-size:11.5px;color:var(--mut);font-weight:600}
+#sdTbl td.px .pe{display:block;font-size:12px;font-weight:800;margin-top:1px}
+#sdTbl td.px .pe.pos{color:#7dffb0}#sdTbl td.px .pe.neg{color:#ff8a96}#sdTbl td.px .pe.zer{color:var(--mut)}
+.pbadge{display:inline-block;font-style:normal;font-size:9.5px;font-weight:900;letter-spacing:.06em;padding:1px 5px;border-radius:6px;margin-left:3px;vertical-align:1px}
+#sdTbl td.px.v-value{background:rgba(52,224,138,.14);box-shadow:inset 0 0 0 1.5px rgba(52,224,138,.75)}
+#sdTbl td.px.v-value .pbadge{background:rgba(52,224,138,.28);color:#d8ffe9;box-shadow:inset 0 0 0 1px rgba(52,224,138,.8)}
+#sdTbl td.px.v-steal{background:rgba(255,95,210,.14);box-shadow:inset 0 0 0 1.5px #ff5fd2,0 0 14px rgba(255,95,210,.55)}
+#sdTbl td.px.v-steal .pbadge{background:linear-gradient(135deg,#ff5fd2,#b06cff);color:#fff;box-shadow:0 0 8px rgba(255,95,210,.8)}
+#sdTbl td.px.v-over{opacity:.5;background:rgba(229,72,77,.06)}
+#sdTbl td.px.v-over .pbadge{background:rgba(229,72,77,.2);color:#ff8a96;font-weight:800}
+#sdTbl td.px.v-none{color:var(--mut)}
+#sdTbl td.rm small{display:block;font-size:10px;font-weight:600;opacity:.75}
+#sdTbl td.k small{display:block;font-size:11px;font-weight:600;color:var(--mut)}
+.legend.legPx{margin-top:6px}
+.legend.legPx .pv{background:rgba(52,224,138,.14);color:#d8ffe9;box-shadow:inset 0 0 0 1.5px rgba(52,224,138,.75)}
+.legend.legPx .ps{background:rgba(255,95,210,.14);color:#ffd3f3;box-shadow:inset 0 0 0 1.5px #ff5fd2,0 0 10px rgba(255,95,210,.45)}
+.legend.legPx .po{background:rgba(229,72,77,.1);color:#ff8a96;opacity:.8}
+.pxWarn{margin-top:8px;padding:8px 10px;border-radius:10px;border:1.5px solid rgba(255,197,61,.55);background:rgba(255,197,61,.08);color:#ffdd85;font-size:13px;font-weight:700}
+#sdAskNote.pxOff{color:var(--normal);font-weight:700}
+@media (max-width:400px){
+  #sdTbl{border-spacing:2px 3px}
+  #sdTbl td.px .pa{font-size:13.5px}#sdTbl td.px .pa small{display:none}
+  #sdTbl td.px .pf{font-size:10.5px}#sdTbl td.px .pe{font-size:11px}
+  .pbadge{font-size:8.5px;padding:1px 3px;margin-left:2px}
+  #sdTbl td.k{padding-left:4px;font-size:12.5px}
+  #sdTbl td.k .fs,#sdTbl td.rm .u{display:none}
+  #sdTbl td.rm{font-size:12.5px;padding:7px 1px}
+  #sdTbl td.px{padding:4px 1px}
+  .pbadge{display:block;margin:1px auto 0;width:max-content}
+}
+@media (min-width:1000px){#sdTbl td.px .pa{font-size:18px}#sdTbl td.px .pf{font-size:13px}#sdTbl td.px .pe{font-size:14px}.pbadge{font-size:11px}}
+</style>
+<style id="digitalBugsStyle">
+/* fair-only price cells (no live ask available) */
+#sdTbl td.v-faironly{background:rgba(92,200,255,.08);box-shadow:inset 0 0 0 1.5px rgba(92,200,255,.45)}
+#sdTbl td.v-faironly .fo{display:block;font-weight:900;font-size:19px;color:#d6f3ff;line-height:1.2;white-space:nowrap}
+#sdTbl td.v-faironly .fo.lose{color:#9fb6d6;font-weight:800}
+#sdTbl td.v-faironly .fo small{font-size:10px;font-weight:700;color:var(--acc);letter-spacing:.06em;text-transform:uppercase;margin-right:4px}
+.fairHint{margin-top:8px;padding:7px 10px;border-radius:10px;border:1.5px solid rgba(92,200,255,.5);background:rgba(92,200,255,.08);color:#d6f3ff;font-size:13px;font-weight:700}
+@media (max-width:400px){#sdTbl td.v-faironly .fo{font-size:14.5px}#sdTbl td.v-faironly .fo small{font-size:8.5px;margin-right:2px}}
+@media (min-width:1000px){#sdTbl td.v-faironly .fo{font-size:24px}}
+/* 1-min sd comparison box (15m vs 1h) */
+#sd1m.sdCmp{display:flex;flex-direction:column;gap:2px;font-size:15px!important;line-height:1.25;font-weight:700}
+#sd1m .sdc{display:block;white-space:nowrap;color:var(--mut)}
+#sd1m .sdc small{font-size:11px;font-weight:600}
+#sd1m .sdc.used{color:#d6f3ff;font-weight:900;text-shadow:0 0 10px rgba(92,200,255,.45)}
+#sd1m .sdc.na{font-size:11px;color:var(--normal);font-weight:700;white-space:normal}
+#sd1m .useTag{font-size:11px;color:var(--acc);font-weight:800;white-space:nowrap}
+@media (min-width:1000px){#sd1m.sdCmp{font-size:20px!important}#sd1m .sdc small,#sd1m .useTag{font-size:13px}}
+@media (max-width:560px){
+  .sdTop.statTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sdTop.statTiles > div:nth-child(3){grid-column:1 / -1}
+  #sd1m.sdCmp{flex-direction:row;flex-wrap:wrap;column-gap:14px;row-gap:2px;font-size:17px!important}
+  #sd1m .sdc{white-space:normal}
+}
+/* ---- Best pick box ---- */
+.bestPick{margin-top:10px;padding:10px 12px;border-radius:14px;border:1.5px solid rgba(92,200,255,.45);background:rgba(92,200,255,.05);box-shadow:0 0 16px rgba(92,200,255,.12)}
+.bestPick .bpHead{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.bestPick .bpGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.bestPick .bpCard{min-width:0;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:rgba(255,255,255,.03)}
+.bestPick .bpCard.safe{border-color:rgba(255,205,80,.75);background:rgba(255,205,80,.07)}
+.bestPick .bpCard.val{border-color:rgba(52,224,138,.6)}
+.bestPick .bpLab{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.bestPick .bpCard.safe .bpLab{color:#ffd86b}
+.bestPick .bpCard.val .bpLab{color:#7dffb0}
+.bestPick .bpMain{font-size:20px;font-weight:900;line-height:1.2;margin-top:2px;overflow-wrap:anywhere}
+.bestPick .bpSub{font-size:13px;font-weight:600;color:var(--fg);margin-top:2px}
+.bestPick .bpNote{font-size:11.5px;color:var(--mut);margin-top:3px}
+.bestPick .bpHelp{font-size:12px;color:var(--mut);margin-top:8px}
+.bestPick .bpTag{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.06em;padding:1px 5px;border-radius:6px;margin-left:4px;vertical-align:2px}
+.bestPick .bpTag.s{background:linear-gradient(135deg,#ffe08a,#f5b921);color:#2a1c00}
+.bestPick .bpTag.v{background:rgba(52,224,138,.28);color:#d8ffe9;box-shadow:inset 0 0 0 1px rgba(52,224,138,.8)}
+@media (max-width:560px){.bestPick .bpGrid{grid-template-columns:1fr}.bestPick .bpMain{font-size:19px}}
+.bpRowTag{display:inline-block;font-size:8.5px;font-weight:900;letter-spacing:.04em;padding:1px 4px;border-radius:5px;margin-left:3px;vertical-align:2px;white-space:nowrap}
+.bpRowTag.s{background:linear-gradient(135deg,#ffe08a,#f5b921);color:#2a1c00}
+.bpRowTag.v{background:rgba(52,224,138,.3);color:#d8ffe9;box-shadow:inset 0 0 0 1px rgba(52,224,138,.8)}
+@media (max-width:560px){
+  .bpRowTag{display:block;width:max-content;margin:2px auto 0}
+}
+/* ---- shiny box: most certain sides (safest pick, sd room >= 2, fair >= 95%); colour = time tier (gold / silver / diamond / purple) ---- */
+@property --shinyA{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes shinySpin{to{--shinyA:360deg}}
+@keyframes tierPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+.tierV,#sdTbl td.st-gold,.bestPick .bpCard.st-gold{--t1:#b8860b;--t2:#fff6c8;--t3:#ffd24a;--t4:#a8740a;--tLine:#ffd24a;--tGlow:rgba(255,200,60,.6);--tSoft:rgba(255,205,80,.12);--tText:#ffe6a0;--tInk:#2a1c00}
+#sdTbl td.st-silver,.bestPick .bpCard.st-silver,.tierLegend .x-silver{--t1:#7d8794;--t2:#ffffff;--t3:#dfe6ee;--t4:#9aa5b1;--tLine:#e6edf5;--tGlow:rgba(220,232,245,.7);--tSoft:rgba(220,232,245,.12);--tText:#f1f6fb;--tInk:#1b2230}
+#sdTbl td.st-diamond,.bestPick .bpCard.st-diamond,.tierLegend .x-diamond{--t1:#7fe9ff;--t2:#ffffff;--t3:#c9a6ff;--t4:#9ff5ff;--tLine:#c8f7ff;--tGlow:rgba(140,235,255,.8);--tSoft:rgba(170,240,255,.12);--tText:#e8fcff;--tInk:#06202a}
+#sdTbl td.st-purple,.bestPick .bpCard.st-purple,.tierLegend .x-purple{--t1:#6a1fc2;--t2:#f0d4ff;--t3:#c04dff;--t4:#8b2be2;--tLine:#d27bff;--tGlow:rgba(190,80,255,.95);--tSoft:rgba(180,70,255,.16);--tText:#f3dcff;--tInk:#1d0530}
+#sdTbl td.shiny{position:relative;box-shadow:inset 0 0 0 2px var(--tLine),0 0 14px var(--tGlow)!important}
+#sdTbl td.shiny::after{content:"";position:absolute;inset:-2px;border-radius:10px;padding:2.5px;pointer-events:none;
+  background:conic-gradient(from var(--shinyA),var(--t1),var(--t2) 12%,var(--t3) 24%,var(--t4) 40%,var(--t2) 55%,var(--t3) 70%,var(--t1) 85%,var(--t2) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+  animation:shinySpin 3.2s linear infinite}
+#sdTbl td.shiny.st-diamond::after,.bestPick .bpCard.safe.st-diamond::after{background:conic-gradient(from var(--shinyA),#7fe9ff,#ffffff 8%,#b9f3ff 16%,#d9c2ff 26%,#ffffff 36%,#9ff5ff 48%,#ffd6fb 58%,#ffffff 68%,#a9ecff 80%,#c9a6ff 90%,#7fe9ff 100%)}
+#sdTbl td.shiny.st-purple{box-shadow:inset 0 0 0 2.5px var(--tLine),0 0 24px var(--tGlow),0 0 44px rgba(170,60,255,.5)!important}
+#sdTbl td.shiny.st-purple::after{animation:shinySpin 2.2s linear infinite,tierPulse 1.6s ease-in-out infinite}
+.legend .lshiny{background:var(--tSoft);color:var(--tText);box-shadow:inset 0 0 0 2px var(--tLine),0 0 10px var(--tGlow)}
+.tierLegend{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tierLegend span{border-radius:8px;font-weight:700;font-size:11.5px;padding:2px 7px}
+.tierLegend .tg{background:rgba(255,205,80,.12);color:#ffe6a0;box-shadow:inset 0 0 0 1.5px #ffd24a}
+.tierLegend .ts{background:rgba(220,232,245,.12);color:#f1f6fb;box-shadow:inset 0 0 0 1.5px #e6edf5}
+.tierLegend .td{background:rgba(170,240,255,.12);color:#e8fcff;box-shadow:inset 0 0 0 1.5px #c8f7ff}
+.tierLegend .tp{background:rgba(180,70,255,.16);color:#f3dcff;box-shadow:inset 0 0 0 1.5px #d27bff,0 0 8px rgba(190,80,255,.6)}
+.tierLegend .tn{background:rgba(200,210,230,.06);color:#c8d2e6;box-shadow:inset 0 0 0 1.5px rgba(200,210,230,.45)}
+.tierLegend span.now{outline:2px solid #fff;outline-offset:1px}
+/* safest pick card: same shimmer border in the tier colour */
+.bestPick .bpCard.safe{position:relative;border-color:transparent;box-shadow:0 0 16px var(--tGlow)}
+.bestPick .bpCard.safe::after{content:"";position:absolute;inset:-2px;border-radius:13px;padding:2.5px;pointer-events:none;
+  background:conic-gradient(from var(--shinyA),var(--t1),var(--t2) 12%,var(--t3) 24%,var(--t4) 40%,var(--t2) 55%,var(--t3) 70%,var(--t1) 85%,var(--t2) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+  animation:shinySpin 3.2s linear infinite}
+.bestPick .bpCard.safe.st-purple{box-shadow:0 0 26px var(--tGlow),0 0 46px rgba(170,60,255,.5)}
+.bestPick .bpCard.safe.st-purple::after{animation:shinySpin 2.2s linear infinite,tierPulse 1.6s ease-in-out infinite}
+.bestPick .bpCard.safe .bpLab{color:var(--tText)}
+.tierTag{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.06em;padding:1px 6px;border-radius:6px;margin-left:5px;vertical-align:2px;white-space:nowrap;
+  background:linear-gradient(135deg,var(--t2),var(--t3) 55%,var(--t1));color:var(--tInk);box-shadow:0 0 8px var(--tGlow)}
+.bpRowTag.s{background:linear-gradient(135deg,var(--t2),var(--t3) 55%,var(--t1));color:var(--tInk)}
+@media (prefers-reduced-motion: reduce){#sdTbl td.shiny::after,.bestPick .bpCard.safe::after{animation:none!important}}
+/* plain weaker glow: shiny but streak < 5 min */
+#sdTbl td.shiny.st-plain{box-shadow:inset 0 0 0 1.5px rgba(200,210,230,.45),0 0 6px rgba(200,210,230,.25)!important}
+#sdTbl td.shiny.st-plain::after{display:none}
+.bestPick .bpCard.safe.st-plain{box-shadow:0 0 8px rgba(200,210,230,.25)}
+.bestPick .bpCard.safe.st-plain::after{display:none}
+.streakChip{display:inline-block;font-size:9px;font-weight:900;padding:1px 4px;border-radius:6px;margin-left:3px;vertical-align:2px;white-space:nowrap;
+  background:linear-gradient(135deg,var(--t2),var(--t3) 55%,var(--t1));color:var(--tInk)}
+.longestTag{display:inline-block;font-size:8.5px;font-weight:900;letter-spacing:.04em;padding:1px 4px;border-radius:5px;margin-left:3px;vertical-align:2px;white-space:nowrap;
+  background:#fff;color:#1a1400;box-shadow:0 0 8px rgba(255,255,255,.6)}
+@media (max-width:560px){.streakChip,.longestTag{display:block;width:max-content;margin:2px auto 0}}
+/* ---- mini hourly chart panel under the spot row ---- */
+#sdTbl tr.miniRow td{white-space:normal!important;background:transparent;padding:2px 0 6px;text-align:left;border-radius:0}
+.miniChart{max-width:100%;min-width:0}
+.mcSvg{max-width:100%}
+.miniChart{border:1.5px solid rgba(92,200,255,.35);border-radius:12px;background:rgba(10,14,30,.55);overflow:hidden}
+.miniChart > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:6px 10px;font-weight:800;font-size:13px;color:var(--fg)}
+.miniChart > summary::-webkit-details-marker{display:none}
+.miniChart > summary::before{content:"▸";color:var(--acc);transition:transform .2s}
+.miniChart[open] > summary::before{transform:rotate(90deg)}
+.miniChart .mcSpot{color:var(--acc)}
+.miniChart .mcSum{margin-left:auto;font-weight:600}
+.mcBody{padding:0 8px 8px}
+.mcSvg{display:block;width:100%;height:auto;max-height:300px}
+.mcSvg text{font:10px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;fill:#98a2c8}
+.mcFut{fill:rgba(255,255,255,.025)}
+.mcCone{fill:rgba(92,200,255,.16);stroke:rgba(92,200,255,.45);stroke-width:.8}
+.mcConeT{fill:#9fdcff!important;font-weight:700}
+.mcStrike{stroke:rgba(176,108,255,.45);stroke-width:.8;stroke-dasharray:2 3}
+.mcStrike.safe{stroke:rgba(255,210,74,.9);stroke-width:1.4;stroke-dasharray:none}
+.mcStrikeT.safe{fill:#ffd86b!important;font-weight:800}
+.mcOpen{stroke:rgba(255,255,255,.45);stroke-width:.9;stroke-dasharray:5 4}
+.mcOpenDot{fill:#fff}
+.mcLine{fill:none;stroke:#5cc8ff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.mcNow{stroke:rgba(255,255,255,.25);stroke-width:.8;stroke-dasharray:2 3}
+.mcDot{fill:#fff;stroke:#5cc8ff;stroke-width:1.5}
+.mcChips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:6px}
+.mcChip{min-width:0;padding:5px 6px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.mcChip .mcLab{display:block;font-size:9.5px;color:var(--mut);font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.2}
+.mcChip b{display:block;font-size:13px;font-weight:800;line-height:1.25;margin-top:1px;overflow-wrap:anywhere}
+.mcChip.up b{color:var(--calm)}.mcChip.dn b{color:var(--wild)}
+.mcChip.sp-CALM b{color:var(--calm)}.mcChip.sp-NORMAL b{color:var(--normal)}.mcChip.sp-WILD b{color:var(--wild)}
+.mcHint{margin-top:6px;padding:6px 9px;border-radius:9px;border:1.5px solid rgba(176,108,255,.45);background:rgba(176,108,255,.08);font-size:12.5px;font-weight:700;color:#e6d8ff}
+.mcFoot{margin-top:5px;font-size:10.5px}
+@media (max-width:560px){.mcChips{grid-template-columns:repeat(2,minmax(0,1fr))}.mcChip b{font-size:12.5px}}
+@media (min-width:1000px){.mcChip b{font-size:15px}.mcSvg text{font-size:11px}}
+/* ---- sticky top status bar ---- */
+.stickBar .sbItem + .sbItem{border-left:1px solid rgba(152,162,200,.55);padding-left:14px;margin-left:2px}
+@media (max-width:420px){.stickBar .sbItem + .sbItem{padding-left:8px;margin-left:0}}
+
+.stickBar{position:sticky;top:0;z-index:39;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:nowrap;
+  margin:0 0 10px;padding:5px 48px 5px 10px;border-radius:0 0 12px 12px;border:1.5px solid rgba(92,200,255,.4);border-top:0;
+  background:rgba(8,10,22,.88);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(0,0,0,.45);
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.stickBar .sbItem{display:inline-flex;align-items:baseline;gap:5px;min-width:0}
+.stickBar .sbLab{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.stickBar b{font-size:14px;font-weight:800;color:#e8f6ff}
+.stickBar #sbLeft{color:var(--acc)}
+.stickBar .sbSmall{font-size:11px;font-weight:700;color:var(--mut)}
+@media (max-width:420px){.stickBar{gap:6px;padding-right:68px;padding-left:6px}.stickBar b{font-size:12.5px}.stickBar .sbLab{font-size:8.5px}.stickBar .sbSmall{font-size:10px}}
+/* BTC price + trend in the sticky bar */
+.stickBar .sbBtc{align-items:center}
+.stickBar .sbBtc b{font-size:15px}
+.stickBar .sbSpark{width:64px;height:18px;flex:none;overflow:visible}
+.stickBar .sbSpark polyline{fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.stickBar .sbSpark.up polyline{stroke:var(--calm)}.stickBar .sbSpark.dn polyline{stroke:var(--wild)}
+.stickBar .sbSpark circle{stroke:none}.stickBar .sbSpark.up circle{fill:var(--calm)}.stickBar .sbSpark.dn circle{fill:var(--wild)}
+.stickBar .sbChg{font-size:11.5px;font-weight:800}.stickBar .sbChg.up{color:var(--calm)}.stickBar .sbChg.dn{color:var(--wild)}
+@media (max-width:560px){
+  .stickBar{flex-wrap:wrap;row-gap:2px}
+  .stickBar .sbBtc{flex:1 1 100%;justify-content:center;gap:7px}
+  .stickBar .sbItem + .sbItem{border-left:0;padding-left:0;margin-left:0}
+  .stickBar .sbBtc + .sbItem + .sbItem{border-left:1px solid rgba(152,162,200,.55);padding-left:8px}
+}
+@media (max-width:560px){.stickBar .sbBtc b{font-size:14px}.stickBar .sbChg{font-size:11px}}
+/* ---- Outside the cone panel ---- */
+.outCone{margin-top:10px;padding:10px 12px;border-radius:14px;border:1.5px solid rgba(52,224,138,.45);background:rgba(52,224,138,.04)}
+.outCone .ocHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.outCone .ocTitle{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#7dffb0}
+.outCone .ocTime{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;border:1.5px solid rgba(152,162,200,.4);color:var(--mut)}
+.outCone .ocLamp{width:10px;height:10px;border-radius:50%;background:#3a4166;flex:none}
+.outCone .ocTime.prime{color:#d8ffe9;border-color:rgba(52,224,138,.9);background:rgba(52,224,138,.16);box-shadow:0 0 12px rgba(52,224,138,.55)}
+.outCone .ocTime.prime .ocLamp{background:#34e08a;box-shadow:0 0 8px 2px rgba(52,224,138,.9);animation:ocGlow 1.6s ease-in-out infinite}
+@keyframes ocGlow{50%{box-shadow:0 0 14px 5px rgba(52,224,138,.95)}}
+@media (prefers-reduced-motion: reduce){.outCone .ocTime.prime .ocLamp{animation:none}}
+.outCone .ocEdge{font-size:12.5px;font-weight:600;margin-top:5px}
+.outCone .ocCaution{margin-top:6px;padding:5px 9px;border-radius:9px;border:1.5px solid rgba(255,197,61,.7);background:rgba(255,197,61,.1);font-size:12px;font-weight:700;color:#ffe6a3}
+.outCone .ocCols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.outCone .ocCol{min-width:0}
+.outCone .ocColH{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:3px}
+.outCone .ocRow{padding:5px 8px;border-radius:10px;border:1.5px solid var(--line);background:rgba(255,255,255,.03);margin-top:4px}
+.outCone .ocRow.t2{border-color:rgba(52,224,138,.7);background:rgba(52,224,138,.09)}
+.outCone .ocRow.deal{box-shadow:0 0 0 1.5px rgba(255,214,90,.9),0 0 10px rgba(255,214,90,.35)}
+.outCone .ocMain{font-size:13.5px;font-weight:800;overflow-wrap:anywhere}
+.outCone .ocMain span{font-size:12px;font-weight:600;color:var(--mut);margin-left:3px}
+.outCone .ocTags{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
+.outCone .ocTag{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.03em;padding:1px 5px;border-radius:6px;white-space:nowrap;background:rgba(52,224,138,.22);color:#c9ffe2}
+.outCone .ocTag.t2{background:rgba(52,224,138,.5);color:#02140a}
+.outCone .ocTag.deal{background:linear-gradient(135deg,#ffe08a,#f5b921);color:#2a1c00}
+.outCone .ocTag.warn{background:rgba(255,197,61,.22);color:#ffe6a3}
+.outCone .ocTag.px{background:rgba(255,255,255,.08);color:var(--fg)}
+.outCone .ocNote{font-size:11.5px;color:var(--mut);margin-top:6px}
+.outCone .ocNone{font-size:12px;color:var(--mut);padding:4px 0}
+@media (max-width:560px){.outCone .ocCols{grid-template-columns:1fr}}
+.mcStrike.out{stroke:rgba(52,224,138,.5);stroke-dasharray:2 3}
+.mcSvg .mcOutT{fill:#7dffb0;font-size:8px;font-weight:700;opacity:.85;paint-order:stroke;stroke:rgba(8,10,22,.8);stroke-width:2px}
+/* ---- Recent hours panel ---- */
+.recentHours{margin-top:12px;padding:10px 12px;border-radius:14px;border:1.5px solid rgba(176,108,255,.45);background:rgba(176,108,255,.04)}
+.recentHours .rhHead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.recentHours .rhTitle{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#d3b3ff}
+.recentHours .rhSub{font-size:11.5px;color:var(--mut)}
+.recentHours .rhSum{margin-top:5px;font-size:13px;font-weight:800;color:#e8f6ff}
+.recentHours .rhTbl{width:100%;border-collapse:collapse;margin-top:6px;table-layout:auto;font-variant-numeric:tabular-nums}
+.recentHours .rhTbl th{font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);text-align:right;padding:3px 4px;border-bottom:1px solid var(--line)}
+.recentHours .rhTbl td{font-size:12.5px;font-weight:700;text-align:right;padding:3px 4px;border-bottom:1px solid rgba(38,44,77,.6);white-space:nowrap}
+.recentHours .rhTbl th:first-child,.recentHours .rhTbl td:first-child{text-align:left}
+.recentHours .rhTbl small{display:block;font-size:10px;font-weight:600;color:var(--mut)}
+.recentHours .rhTbl th small{display:inline;font-size:9px}
+.recentHours .rhTbl .rhS{color:#e8f6ff}
+.recentHours .up{color:var(--calm)}.recentHours .dn{color:var(--wild)}
+.recentHours .rhNote{margin-top:6px;font-size:10.5px;color:var(--mut)}
+@media (max-width:420px){.recentHours{padding:8px 6px}.recentHours .rhTbl th,.recentHours .rhTbl td{padding:3px 3px}.recentHours .rhTbl td{font-size:11.5px}.recentHours .rhTbl th{font-size:8.5px}}
+/* ---- playbook ---- */
+.stickBar .sbPb{font-size:12px;font-weight:800;color:var(--mut)}
+.stickBar .sbPb.open{color:#d8ffe9;padding:1px 8px;border-radius:99px;border:1.5px solid rgba(52,224,138,.95);background:rgba(52,224,138,.18);box-shadow:0 0 12px rgba(52,224,138,.7);animation:pbSb 1.4s ease-in-out infinite}
+.stickBar .sbPb.late{color:#ff9aa9}
+@keyframes pbSb{50%{box-shadow:0 0 20px rgba(52,224,138,1)}}
+@media (prefers-reduced-motion: reduce){.stickBar .sbPb.open{animation:none}}
+@media (max-width:560px){.stickBar .sbPbItem{flex:1 1 100%;justify-content:center;border-left:0!important;padding-left:0!important}.stickBar .sbPb{font-size:11.5px}}
+.playbook{margin-top:10px;padding:10px 12px;border-radius:14px;border:1.5px solid rgba(255,214,90,.5);background:rgba(255,214,90,.04)}
+.playbook .pbHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.playbook .pbTitle{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#ffd86b}
+.playbook .pbWin{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;border:1.5px solid rgba(152,162,200,.4);color:var(--mut)}
+.playbook .pbWin.open{color:#d8ffe9;border-color:rgba(52,224,138,.95);background:rgba(52,224,138,.16);box-shadow:0 0 12px rgba(52,224,138,.55)}
+.playbook .pbWin.open .ocLamp{background:#34e08a;box-shadow:0 0 8px 2px rgba(52,224,138,.9)}
+.playbook .pbWin.late{color:#ff9aa9;border-color:rgba(255,77,109,.6)}
+.playbook .pbRule{font-size:11px;color:var(--mut);margin-top:5px}
+.playbook .pbHero{margin-top:8px;padding:9px 11px;border-radius:12px;border:1.5px solid var(--line);background:rgba(255,255,255,.03)}
+.playbook .pbHero.buy{border-color:rgba(52,224,138,.95);background:rgba(52,224,138,.13);box-shadow:0 0 18px rgba(52,224,138,.45)}
+.playbook .pbHero.cand{border-color:rgba(255,214,90,.85);background:rgba(255,214,90,.08)}
+.playbook .pbHeroLab{font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#7dffb0}
+.playbook .pbHero.cand .pbHeroLab{color:#ffd86b}.playbook .pbHero.none .pbHeroLab{color:var(--mut)}
+.playbook .pbHeroMain{font-size:20px;font-weight:900;line-height:1.2;overflow-wrap:anywhere}
+.playbook .pbHero.none .pbHeroMain{color:#ffe6a3}
+.playbook .pbHeroSub{font-size:12.5px;font-weight:600;margin-top:2px}
+.playbook .pbList{margin-top:6px}
+.playbook .pbRow{padding:5px 8px;border-radius:10px;border:1.5px solid var(--line);background:rgba(255,255,255,.03);margin-top:4px}
+.playbook .pbRow.buy{border-color:rgba(52,224,138,.9);box-shadow:0 0 0 1px rgba(52,224,138,.5)}
+.playbook .pbMain{font-size:13.5px;overflow-wrap:anywhere}.playbook .pbMain span:not(.pbRank){font-size:12px;font-weight:600;color:var(--mut);margin-left:5px}
+.playbook .pbRank{font-size:11px;font-weight:900;color:#ffd86b}
+.playbook .pbPx{font-size:12px;font-weight:600;color:var(--fg);margin-top:1px}
+.playbook .pbChips{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.playbook .pbChip{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.02em;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.playbook .pbChip.ok{background:rgba(52,224,138,.25);color:#c9ffe2}
+.playbook .pbChip.no{background:rgba(255,77,109,.22);color:#ffc2cc}
+.playbook .pbChip.unk{background:rgba(152,162,200,.2);color:var(--mut)}
+.playbook .pbMore{margin-top:5px}.playbook .pbMore summary{font-size:12px;font-weight:700;color:var(--acc);cursor:pointer}
+.playbook .ocNote{font-size:11.5px;color:var(--mut);margin-top:6px}.playbook .ocNone{font-size:12px;color:var(--mut);padding:4px 0}
+.playbook .pbLog{margin-top:8px;padding:6px 9px;border-radius:9px;border:1.5px solid rgba(176,108,255,.45);background:rgba(176,108,255,.07);font-size:12px}
+.bpRowTag.pb{background:linear-gradient(135deg,#7dffb0,#34e08a);color:#02140a}
+.bpRowTag.pb2{background:rgba(52,224,138,.25);color:#c9ffe2}
+.mcPbWin{fill:rgba(52,224,138,.14);stroke:rgba(52,224,138,.55);stroke-width:.6}.mcPbWin.open{fill:rgba(52,224,138,.32);stroke:#34e08a}
+.mcSvg .mcPbWinT{fill:#7dffb0;font-size:7.5px;font-weight:800}
+.mcEdge12{fill:none;stroke:#ffc53d;stroke-width:.9;stroke-dasharray:3 2}.mcEdge2{fill:none;stroke:#34e08a;stroke-width:1.1}
+.mcConeT.t12{fill:#ffd24a!important;font-weight:700}.mcConeT.two{fill:#7dffb0!important}
+.mcSvg .mcConeT{font-size:9.5px}
+.mcLvl.pb{stroke:#34e08a;stroke-width:1.8}.mcSvg .mcLvlT.pb{fill:#7dffb0}
+.recentHours .rhPbRow td{white-space:normal;text-align:left;font-size:11px;font-weight:600;color:var(--fg);padding:2px 4px 5px;border-bottom:1px solid rgba(38,44,77,.6)}
+.recentHours .rhPbTag{display:inline-block;font-size:9px;font-weight:900;letter-spacing:.06em;padding:0 5px;border-radius:5px;background:rgba(255,214,90,.25);color:#ffd86b}
+/* ---- check any strike ---- */
+.anyStrike{margin-top:10px;padding:8px 10px;border-radius:12px;border:1.5px solid rgba(92,200,255,.35);background:rgba(92,200,255,.05);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.anyStrike .asLab{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+.anyStrike input{flex:0 1 130px;min-width:90px;font:800 16px inherit;color:var(--fg);background:rgba(0,0,0,.35);border:1.5px solid var(--line);border-radius:9px;padding:6px 8px}
+.anyStrike input:focus{outline:none;border-color:var(--acc)}
+.anyStrike .asOut{flex:1 1 100%;font-size:13px}
+.asGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.asSide{min-width:0;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.asSide .h{font-size:12px;font-weight:900;letter-spacing:.06em}
+.asSide .l{font-size:12.5px;margin-top:1px}
+.mcCone2{fill:rgba(92,200,255,.06);stroke:rgba(92,200,255,.28);stroke-width:.7;stroke-dasharray:3 3}
+.mcConeT.two{fill:#7fa8c9!important;font-weight:600}
+.mcLikely{margin-top:6px;padding:6px 9px;border-radius:9px;border:1.5px solid rgba(92,200,255,.4);background:rgba(92,200,255,.07);font-size:12.5px;font-weight:700;color:#d6f3ff}
+/* ---- advanced chart: candles, volume, levels, crosshair ---- */
+.mcSvg{touch-action:pan-y;cursor:crosshair;max-height:320px;display:block;margin:0 auto}
+.mcWick{stroke-width:1}.mcWick.up{stroke:#34e08a}.mcWick.dn{stroke:#ff4d6d}
+.mcBody.up{fill:#34e08a}.mcBody.dn{fill:#ff4d6d}.mcBody.live{stroke:#fff;stroke-width:.6}
+.mcVol.up{fill:rgba(52,224,138,.45)}.mcVol.dn{fill:rgba(255,77,109,.45)}
+.mcVolBase{stroke:rgba(152,162,200,.3);stroke-width:.6}
+.mcSvg .mcVolT{font-size:8px}
+.mcEma{fill:none;stroke:#ffc53d;stroke-width:.9;opacity:.85;stroke-linejoin:round}
+.mcHi{stroke:rgba(52,224,138,.7);stroke-width:.9;stroke-dasharray:4 3}.mcLo{stroke:rgba(255,77,109,.7);stroke-width:.9;stroke-dasharray:4 3}
+.mcSvg .mcHiT{fill:#7dffb0;font-size:8.5px;font-weight:700}.mcSvg .mcLoT{fill:#ff9aa9;font-size:8.5px;font-weight:700}
+.mcLvl.bp{stroke:#ffd24a;stroke-width:1.4}.mcLvl.ty{stroke:#5cf0ff;stroke-width:1.3;stroke-dasharray:6 3}
+.mcSvg .mcLvlT{font-size:9px;font-weight:800;paint-order:stroke;stroke:rgba(8,10,22,.85);stroke-width:2.5px}
+.mcSvg .mcLvlT.bp{fill:#ffd86b}.mcSvg .mcLvlT.ty{fill:#8ff6ff}
+.mcSettle{fill:rgba(255,197,61,.28);stroke:rgba(255,197,61,.8);stroke-width:.8}
+.mcSvg .mcSettleT{fill:#ffc53d;font-size:8.5px;font-weight:800}
+.mcSettleAvg{stroke:#fff;stroke-width:1.6}
+.mcSvg .mcSettleAvgT{fill:#fff;font-size:9px;font-weight:800}
+.mcXh{stroke:rgba(255,255,255,.7);stroke-width:.8;stroke-dasharray:2 2;pointer-events:none}
+.mcXhDot{fill:#fff;pointer-events:none}
+.mcReadout{min-height:2.6em;margin:2px 0 4px;padding:5px 8px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:12px;line-height:1.3;color:#d6f3ff}
+@media (max-width:560px){.mcReadout{font-size:11.5px}.mcSvg .mcLvlT{font-size:8.5px}}
+@media (min-width:1000px){.mcSvg .mcHiT,.mcSvg .mcLoT{font-size:8.5px}.mcSvg .mcLvlT{font-size:9px}.mcSvg .mcOutT,.mcSvg .mcSettleT,.mcSvg .mcSettleAvgT{font-size:8.5px}.mcSvg .mcVolT{font-size:8px}}
+/* ---- digital bugs: decorative overlay, never intercepts clicks ---- */
+#bugCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+#bugToggle{position:fixed;right:max(6px,env(safe-area-inset-right));top:max(4px,env(safe-area-inset-top));z-index:41;
+  height:28px;min-width:30px;padding:0 8px;border-radius:999px;display:flex;align-items:center;gap:5px;justify-content:center;
+  font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.06em;cursor:pointer;color:#d6f3ff;
+  background:rgba(10,12,26,.78);border:1.5px solid rgba(92,200,255,.65);
+  box-shadow:0 0 12px rgba(92,200,255,.35),0 0 0 1px rgba(255,255,255,.03) inset;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:.88;transition:opacity .2s,border-color .2s,box-shadow .2s}
+#bugToggle:hover,#bugToggle:focus-visible{opacity:1}
+#bugToggle .bugIco{position:relative;font-size:15px;line-height:1;display:inline-block}
+#bugToggle .bugState{color:#5cc8ff}
+#bugToggle.off{border-color:rgba(152,162,200,.4);box-shadow:none;opacity:.65;color:var(--mut)}
+#bugToggle.off .bugState{color:var(--mut)}
+#bugToggle.off .bugIco{filter:grayscale(1);opacity:.6}
+#bugToggle .bugSlash{display:none;position:absolute;left:-2px;right:-2px;top:50%;height:2px;border-radius:2px;
+  background:#ff5fd2;box-shadow:0 0 6px #ff5fd2;transform:rotate(-45deg)}
+#bugToggle.off .bugSlash{display:block}
+/* keep the page's own controls clickable if they scroll under the fixed toggle */
+button.killBtn,#gsChime,#wake,.moreOdds > summary{position:relative;z-index:45}
+@media print{#bugCanvas,#bugToggle{display:none}}
+</style></head>
+<body>
+<div class="stickBar" id="stickBar" role="status" aria-live="off">
+  <span class="sbItem sbBtc" id="sbBtc"><span class="sbLab">BTC</span><b id="sbPx">—</b><svg class="sbSpark" id="sbSpark" viewBox="0 0 64 18" preserveAspectRatio="none" aria-hidden="true"></svg><span class="sbChg" id="sbChg"></span></span>
+  <span class="sbItem"><span class="sbLab">PT</span><b id="sbClock">—</b></span>
+  <span class="sbItem"><span class="sbLab">left</span><b id="sbLeft">—</b></span>
+  <span class="sbItem"><span class="sbLab">avg move</span><b id="sbAvg">—</b></span>
+  <span class="sbItem sbPbItem" id="sbPbItem"><span class="sbLab">playbook</span><b id="sbPb" class="sbPb">—</b></span>
+</div>
+<main class="page">
+
+<!-- ============ 1. PRICE & KILL ============ -->
+<section class="sec secPrice" aria-labelledby="secPriceH">
+  <div class="secHead"><span class="secNum">1</span><h1 class="secTitle" id="secPriceH">Price</h1></div>
+  <div class="card priceCard">
+    <div class="top spotTop">
+      <div class="spotWrap"><div class="kicker">BTC price · Coinbase</div><div class="spot" id="spot">…</div></div>
+      <div class="killSide"><span class="badge" id="win">…</span></div>
+    </div>
+    
+    <div class="metaRow">
+      <div class="small mut" id="ev">loading…</div>
+      <div class="small" id="left"></div>
+      <div class="small mut" id="upd">connecting…</div>
+    </div>
+    <div class="warn" id="warn"></div>
+  </div>
+</section>
+
+<!-- ============ 2. RIGHT NOW ============ -->
+<section class="sec secNow" aria-labelledby="secNowH">
+  <div class="secHead"><span class="secNum">2</span><h1 class="secTitle" id="secNowH">Right Now</h1><span class="secSub">mood · good setup · calm cushion</span></div>
+  <div class="nowGrid">
+
+    <div class="card" id="meterCard">
+      <h2>Mood · last 15 min</h2>
+      <div class="big" id="label">—</div>
+      <div class="small mut" id="pct"></div>
+      <div class="bar" id="bar" style="display:none"><i id="mark"></i></div>
+      <div class="small mut" style="display:flex;justify-content:space-between"><span>calm</span><span>normal</span><span>wild</span></div>
+      <div class="grid statTiles" style="margin-top:12px">
+        <div><span class="small mut">15m range</span><b id="rng">—</b></div>
+        <div><span class="small mut">volume vs 4h avg</span><b id="vol">—</b></div>
+        <div><span class="small mut">1-min stdev</span><b id="sd">—</b></div>
+      </div>
+    </div>
+
+    <div class="card" id="gsCard" aria-live="polite">
+      <div class="gsRow">
+        <div class="gsLamp" id="gsLamp" aria-hidden="true"></div>
+        <div class="gsBody">
+          <div class="gsHead"><h2>Good setup light</h2><button id="gsChime" type="button">Chime: off</button></div>
+          <div class="gsTitle off" id="gsTitle">—</div>
+          <div class="gsBest" id="gsBest"></div>
+          <div class="gsWhy" id="gsWhy"></div>
+          <div class="small mut" id="gsLean" style="margin-top:3px"></div>
+        </div>
+      </div>
+      <div class="small mut" style="margin-top:8px">Green = 15–5 min left, fresh data, a strike on the bot's side with ≥ 0.6 sd of room, priced 70–95¢. DEEP = 1.2 sd or more of room (pulsing). His-style rule, not proven live.</div>
+    </div>
+
+    <div class="card" id="calmCard">
+      <div class="top"><h2 style="margin:0">Calm cushion setup</h2><span class="badge" id="calmLight">—</span></div>
+      <div class="cgrid statTiles">
+        <div><span class="small mut">sd1_15 (limit ≤ 0.00074)</span><b id="calmSd">—</b></div>
+        <div><span class="small mut">15m range (limit ≤ 0.53% of spot)</span><b id="calmRng">—</b></div>
+      </div>
+      <table id="calmStrikes" style="margin-top:6px"></table>
+      <div class="small mut" style="margin-top:6px">only if the ask is 85–95¢ and on the bot's side; paper only, not proven</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 3. TREND & SPEED ============ -->
+<section class="sec secTrend" aria-labelledby="secTrendH">
+  <div class="secHead"><span class="secNum">3</span><h1 class="secTitle" id="secTrendH">Trend &amp; Speed</h1><span class="secSub">60 / 30 / 15 / 5 min · avg move per minute</span></div>
+  <div class="card trendCard">
+    <div class="trendBox" id="trendBox">
+      <div class="gsHead"><h2>Trend: BTC change over the last…</h2></div>
+      <div class="avgMove" id="avgMove"></div>
+      <div class="trendGrid" id="trendGrid"><div class="mut small">loading…</div></div>
+      <div class="small mut" style="margin-top:6px">Trend is context only — backtest found it didn't predict the close.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. CUSHION TABLE ============ -->
+<section class="sec secCushion" aria-labelledby="secCushionH">
+  <div class="secHead"><span class="secNum">4</span><h1 class="secTitle" id="secCushionH">Cushion Table</h1><span class="secSub">sd room · strikes · model odds</span></div>
+  <div class="card" id="sdCard">
+    <div class="top"><h2 style="margin:0">SD room to the close</h2><span class="badge" id="sdWin">—</span></div>
+    <div class="sdTop statTiles">
+      <div><span class="small mut">1 sd right now</span><div class="sdBig" id="sdOne">—</div></div>
+      <div><span class="small mut">time left to close</span><div class="sdBig" id="sdLeft" style="font-size:28px">—</div></div>
+      <div><span class="small mut" id="sd1mLab">1-min sd (15 min vs 1 hour)</span><div class="sdBig sdCmp" id="sd1m">—</div></div>
+    </div>
+    <div class="small" style="margin-top:6px">1 sd = how far BTC typically moves in the time left. Room = distance from spot to the strike ÷ 1 sd. <b>The 1-min sd uses whichever is faster, the last 15 min or the last hour, so a quiet stretch doesn't make cushions look safer than they are.</b></div>
+    <div class="warn" id="sdStaleWhy"></div>
+    <div class="bestPick" id="bestPick" aria-live="polite"><div class="bpHead">Best pick</div><div class="small mut">loading…</div></div>
+    <div class="outCone" id="outCone" aria-live="off"></div>
+    <div class="playbook" id="playbook" aria-live="off"></div>
+    <div class="anyStrike" id="anyStrike">
+      <label class="asLab" for="asInput">Check any strike</label>
+      <input type="text" inputmode="decimal" id="asInput" placeholder="e.g. 48700" autocomplete="off">
+      <div class="asOut" id="asOut"></div>
+    </div>
+    <table id="sdTbl" style="margin-top:8px"></table>
+    <div class="recentHours" id="recentHours" aria-live="off"></div>
+    <div class="legend">
+      <span class="b-red">&lt; 0.3 sd: coin flip</span>
+      <span class="b-amber">0.3–0.6 sd</span>
+      <span class="b-lg">0.6–1.2 sd: his sweet spot</span>
+      <span class="b-deep">≥ 1.2 sd: DEEP12 zone</span>
+    </div>
+    <div class="legend legPx" id="sdPxLegend">
+      <span class="pv">VALUE: ask ≥ 5¢ below fair</span>
+      <span class="ps">STEAL: ask ≥ 10¢ below fair</span>
+      <span class="po">OVERPRICED: ask above fair</span>
+      <span class="lshiny">✨ shiny: most certain (safest pick, ≥ 2 sd, or ≥ 95% fair)</span>
+    </div>
+    <div class="tierLegend" id="tierLegend">
+      <span class="tg">🥇 GOLD: safe streak ≥ 60 min</span>
+      <span class="ts">🥈 SILVER: ≥ 30 min</span>
+      <span class="td">💎 DIAMOND: ≥ 15 min</span>
+      <span class="tp">💜 PURPLE: ≥ 5 min</span>
+      <span class="tn">✨ plain glow: under 5 min</span>
+    </div>
+    <div class="fairHint" id="sdFairHint" hidden>Compare with the Kalshi app: buying below fair = value (5¢+), steal (10¢+)</div>
+    <div class="pxWarn" id="sdPxWarn">Cheap price on a safe strike? Check for news. The sd may not have caught up.</div>
+    <div class="small mut" style="margin-top:6px">YES wins if BTC settles at or above the strike, NO if below. A negative room means spot is already on the losing side of that strike. The DEEP12 rule also needs the ask ≤ 95¢ and 13–5 min left (paper rule, not proven). ★ = DEEP12 candidate: ≥ 1.2 sd of room, 13–5 min left, and ask ≤ 95¢ (if the ask is shown).</div>
+    <div class="small mut" id="sdAskNote" style="margin-top:4px"></div>
+  </div>
+
+  <details class="moreOdds">
+    <summary><span class="sumTitle">More odds</span> <span class="small mut">sigma · cushion odds · nearest strikes · notes</span></summary>
+    <div class="oddsGrid">
+      <div class="card">
+        <h2>Sigma to close (1σ move)</h2>
+        <table><tr><th></th><th>% of price</th><th>≈ USD</th></tr>
+        <tr><td>Last-15m vol</td><td id="s15p">—</td><td id="s15d">—</td></tr>
+        <tr><td>Model v2 blend</td><td id="s2p">—</td><td id="s2d">—</td></tr></table>
+      </div>
+
+      <div class="card">
+        <h2>Cushion odds at close</h2>
+        <div class="small mut" style="margin-bottom:6px"><b>Hold</b> = price still inside the cushion at the top of the hour. Above spot: stays below. Below spot: stays above.</div>
+        <table id="cush"></table>
+      </div>
+
+      <div class="card">
+        <h2>Nearest strikes (model odds)</h2>
+        <div class="small mut" style="margin-bottom:6px">Strikes on the $100 grid ("at or above"). Kalshi asks can't be read from a web page, so asks are not shown.</div>
+        <table id="strikes"></table>
+      </div>
+
+      <div class="card small mut">
+        Model odds, not tested results: normal distribution on log price, zero drift, so big moves are somewhat more likely than shown. Spot is Coinbase; Kalshi settles on the CF BRTI 60-second average. Read-only: no orders, no keys.
+        <div style="margin-top:8px"><button id="wake">Keep screen on: off</button></div>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- ============ 5. THIS HOUR'S NET ============ -->
+<section class="sec secHour" aria-labelledby="secHourH">
+  <div class="secHead"><span class="secNum">5</span><h1 class="secTitle" id="secHourH">This Hour's Net</h1></div>
+  <div class="card" id="hourCard">
+    <div class="top"><h2 style="margin:0">This hour: BTC net gain/loss vs the hour's open</h2><span class="badge" id="hourBadge">—</span></div>
+    <div class="hourNet" id="hourNet">—</div>
+    <div class="small mut" id="hourOpen"></div>
+    <svg id="hourSvg" viewBox="0 0 360 210" width="100%" role="img" aria-label="BTC net change this hour"></svg>
+    <div class="small mut" id="hourNote" style="margin-top:4px">Minute by minute from Coinbase 1-minute candles plus the live price. Shaded band = :45–:55 bet window. Dashed line = the bot's current strike, shown as $ vs the hour's open. Resets at the top of each hour.</div>
+  </div>
+</section>
+
+</main>
+
+<script>
+// ======================= CORE (pure math + data, ported from meter.py) =======================
+const CB = 'https://api.exchange.coinbase.com/products/BTC-USD';
+const CUSHIONS = [100, 200, 300];
+const W5 = 0.34, W60 = 0.33, W15 = 0.33, K_SCALE = 0.76, CALM_PCT = 33, WILD_PCT = 67;
+
+function erf(x){ // Abramowitz-Stegun 7.1.26 is too coarse; use high-precision series/continued fraction
+  const s = x < 0 ? -1 : 1; x = Math.abs(x);
+  if (x < 2.5){ // Taylor series
+    let sum = x, term = x, n = 0;
+    while (Math.abs(term) > 1e-17 * Math.abs(sum) && n < 200){ n++; term *= -x * x / n; sum += term / (2 * n + 1); }
+    return s * 2 / Math.sqrt(Math.PI) * sum;
+  }
+  // continued fraction for erfc
+  let f = 0; for (let k = 60; k >= 1; k--) f = k / 2 / (x + f);
+  const erfc = Math.exp(-x * x) / Math.sqrt(Math.PI) / (x + f);
+  return s * (1 - erfc);
+}
+const phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
+function sd(x){
+  if (x.length < 2) return null;
+  const m = x.reduce((a, b) => a + b, 0) / x.length;
+  return Math.sqrt(x.reduce((a, b) => a + (b - m) * (b - m), 0) / (x.length - 1));
+}
+const MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function zparts(ms, tz){
+  const p = {};
+  for (const x of new Intl.DateTimeFormat('en-US', {timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'}).formatToParts(new Date(ms))) p[x.type] = x.value;
+  return p;
+}
+// next top of the PT hour (timezone offsets are whole hours in both zones, so ms alignment to 3600s is exact)
+function currentEvent(nowSec){
+  const close = (Math.floor(nowSec / 3600) + 1) * 3600;
+  const e = zparts(close * 1000, 'America/New_York');
+  const ev = 'KXBTCD-' + e.year.slice(2) + MON[+e.month - 1] + e.day + e.hour;
+  return {ev, close};
+}
+// candles: Map ts -> [t, low, high, open, close, vol]
+function compute(candles, spot, nowSec){
+  const {ev, close} = currentEvent(nowSec);
+  const left = close - nowSec, minsLeft = left / 60, closed = left <= 0;
+  const out = {event: ev, close, mins_left: minsLeft, in_window_45_55: minsLeft >= 5 && minsLeft <= 15, closed, spot};
+  const ts = [...candles.keys()].filter(t => t + 60 <= nowSec).sort((a, b) => a - b);
+  const gridEnd = ts.length ? ts[ts.length - 1] : null;
+  const closes = new Map(); for (const t of ts) closes.set(t, candles.get(t)[4]);
+  const retEnding = tEnd => { const a = closes.get(tEnd - 60), b = closes.get(tEnd); return (a && b) ? Math.log(b / a) : null; };
+  const get = t => (t <= gridEnd && closes.has(t)) ? candles.get(t) : null;
+  let sd1_15 = null, sd1_60 = null, sd5 = null;
+  if (gridEnd !== null){
+    const r15 = []; for (let i = 0; i < 15; i++) r15.push(retEnding(gridEnd - 60 * i));
+    if (!r15.includes(null)) sd1_15 = sd(r15);
+    const r60 = []; for (let i = 0; i < 60; i++){ const r = retEnding(gridEnd - 60 * i); if (r !== null) r60.push(r); }
+    if (r60.length >= 45) sd1_60 = sd(r60);
+    const b5 = []; for (const t of ts) if (t % 300 === 0 && t >= nowSec - 4 * 3600 - 300 && closes.has(t + 240)) b5.push(closes.get(t + 240));
+    const r5 = []; for (let i = 1; i < b5.length; i++) r5.push(Math.log(b5[i] / b5[i - 1]));
+    if (r5.length >= 24) sd5 = sd(r5);
+  }
+  let sig5 = null;
+  if (sd5 && sd1_60 !== null && sd1_15 !== null) sig5 = K_SCALE * (W5 * sd5 + W60 * sd1_60 * Math.sqrt(5) + W15 * sd1_15 * Math.sqrt(5));
+  let rng = null, vol15 = null, volRatio = null;
+  if (gridEnd !== null){
+    const last = []; for (let i = 0; i < 15; i++) last.push(get(gridEnd - 60 * i));
+    if (!last.includes(null)){
+      rng = Math.max(...last.map(c => c[2])) - Math.min(...last.map(c => c[1]));
+      vol15 = last.reduce((a, c) => a + c[5], 0);
+      const blocks = [];
+      for (let b = 1; b <= 16; b++){
+        const blk = []; for (let i = 0; i < 15; i++) blk.push(get(gridEnd - 60 * (i + 15 * b)));
+        if (!blk.includes(null)) blocks.push(blk.reduce((a, c) => a + c[5], 0));
+      }
+      if (blocks.length){ const avg = blocks.reduce((a, b) => a + b, 0) / blocks.length; volRatio = avg > 0 ? vol15 / avg : null; }
+    }
+  }
+  let pct = null, nHist = 0;
+  if (gridEnd !== null && sd1_15 !== null){
+    const hist = [];
+    for (let t = gridEnd; t >= gridEnd - 24 * 3600; t -= 60){
+      const rr = []; let bad = false;
+      for (let i = 0; i < 15; i++){ const r = retEnding(t - 60 * i); if (r === null){ bad = true; break; } rr.push(r); }
+      if (!bad) hist.push(sd(rr));
+    }
+    nHist = hist.length;
+    if (nHist >= 100) pct = 100 * hist.filter(h => h <= sd1_15).length / nHist;
+  }
+  let label = null;
+  if (pct !== null) label = pct <= CALM_PCT ? 'CALM' : (pct >= WILD_PCT ? 'WILD' : 'NORMAL');
+  out.meter = {label, sd1_15, percentile_24h: pct, hist_windows: nHist, range_15m_usd: rng, volume_15m_btc: vol15, volume_ratio_vs_4h: volRatio, sd1_60, sd5m_4h: sd5, sigma_5m_v2: sig5};
+  const tauMin = Math.max(left - 40, 10) / 60;
+  const sig15 = sd1_15 ? sd1_15 * Math.sqrt(Math.max(minsLeft, 0.1)) : null;
+  const sigV2 = sig5 ? sig5 * Math.sqrt(tauMin / 5) : null;
+  out.sigma_to_close = {last15m_vol: sig15, model_v2: sigV2, tau_min_v2: tauMin};
+  const pAbove = (level, sig) => (!sig || !spot) ? null : phi(Math.log(spot / level) / sig);
+  out.cushions = {};
+  for (const c of CUSHIONS){
+    const d = {};
+    for (const [name, sig] of [['last15m_vol', sig15], ['model_v2', sigV2]]){
+      if (sig && spot && !closed){
+        const up = pAbove(spot + c, sig), dn = pAbove(spot - c, sig);
+        d[name] = {up_hold: 1 - up, down_hold: dn, up_beyond: up, down_beyond: 1 - dn};
+      } else d[name] = null;
+    }
+    out.cushions[c] = d;
+  }
+  // strikes on the $100 grid (Kalshi floors sit at xx99.99, i.e. "at or above" level = multiple of 100), nearest to spot +/- cushion
+  out.strikes = {yes: [], no: []};
+  if (spot && !closed){
+    for (const side of ['yes', 'no']){
+      for (const c of CUSHIONS){
+        const target = side === 'yes' ? spot - c : spot + c;
+        let level = Math.round(target / 100) * 100;
+        if (side === 'yes' && level >= spot) level -= 100;       // cushion strikes stay on the cushion side of spot
+        if (side === 'no' && level <= spot) level += 100;
+        const hold = sig => { const pa = pAbove(level - 0.01, sig); return pa === null ? null : (side === 'yes' ? pa : 1 - pa); };
+        out.strikes[side].push({cushion: c, level, dist: Math.round(level - spot), hold15: hold(sig15), holdV2: hold(sigV2)});
+      }
+    }
+  }
+  return out;
+}
+const iso = s => new Date(s * 1000).toISOString();
+async function jget(url, ms){
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms || 8000);
+  try { const r = await fetch(url, {signal: ac.signal, cache: 'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(tm); }
+}
+async function fetchSpot(){ const j = await jget(CB + '/ticker'); const p = parseFloat(j.price); if (!(p > 0)) throw new Error('bad price'); return p; }
+// completed 1-min candles in [a,b) seconds, in chunks of 300 (Coinbase max); adds to the Map
+async function fetchCandles(candles, a, b){
+  const jobs = [];
+  for (let s = a; s < b; s += 300 * 60) jobs.push([s, Math.min(s + 300 * 60, b)]);
+  const res = await Promise.all(jobs.map(([x, y]) => jget(CB + '/candles?granularity=60&start=' + encodeURIComponent(iso(x)) + '&end=' + encodeURIComponent(iso(y))).catch(() => null)));
+  let ok = 0;
+  for (const r of res){ if (!Array.isArray(r)) continue; ok++; for (const c of r) if (Array.isArray(c) && c.length >= 6) candles.set(c[0], c); }
+  return ok;
+}
+// ---- SD room (same definition as tikashi_paper: room_sd = distance to strike on that side / (spot * sd1_15 * sqrt(min left))) ----
+const SD_NEAR_USD = 400, SD_STALE_S = 60;
+const LADDER_MIN_USD = 600, LADDER_SD_MULT = 2.5, LADDER_MAX_USD = 1500;   // adaptive strike ladder: ±max($600, 2.5 x 1 sd $), capped ±$1500
+function sdRoom(candles, spot, nowSec){
+  const o = compute(candles, spot, nowSec);
+  const ts = [...candles.keys()].filter(t => t + 60 <= nowSec).sort((a, b) => a - b);
+  const gridEnd = ts.length ? ts[ts.length - 1] : null;
+  const candleAge = gridEnd === null ? null : nowSec - (gridEnd + 60);   // seconds since the newest completed 1-min candle closed
+  // frozen feed: identical closes on consecutive completed candles (today's Coinbase stall looked like this)
+  let frozenRun = 0;
+  if (gridEnd !== null){ const last = candles.get(gridEnd)[4]; for (let t = gridEnd; ; t -= 60){ const c = candles.get(t); if (!c || c[4] !== last) break; frozenRun++; } }
+  // 1-min sd used for cushion / room / fair: the LARGER of the last-15-min and last-60-min readings, so a quiet recent stretch
+  // doesn't make cushions look safer than they are. If the 60-min reading isn't available yet, fall back to 15m (sd_src says so).
+  const sd15 = o.meter.sd1_15, sd60 = o.meter.sd1_60;
+  let sd1 = sd15, sdSrc = '15m';
+  if (sd60 != null && sd60 > 0 && (sd15 == null || sd60 > sd15)){ sd1 = sd60; sdSrc = '1h'; }
+  else if (sd60 == null) sdSrc = '15m-only';
+  const reasons = [];
+  if (gridEnd === null) reasons.push('no candle data');
+  else if (candleAge > SD_STALE_S) reasons.push('newest 1-min candle is ' + Math.round(candleAge) + ' s old');
+  if (gridEnd !== null && (sd1 == null)) reasons.push('not enough candles for the 15-min sd');
+  else if (sd1 === 0) reasons.push('1-min sd is 0 (frozen candles)');
+  if (frozenRun >= 5) reasons.push(frozenRun + ' identical candle closes in a row (frozen feed)');
+  if (!spot) reasons.push('no spot price');
+  const mins = o.mins_left;
+  const oneSd = (spot && sd1 > 0 && mins > 0) ? spot * sd1 * Math.sqrt(mins) : null;
+  const rows = [];
+  if (spot && !o.closed){
+    const reach = Math.min(LADDER_MAX_USD, Math.max(LADDER_MIN_USD, oneSd ? LADDER_SD_MULT * oneSd : 0));
+    const lo = Math.floor((spot - reach + 0.01) / 100) * 100, hi = Math.ceil((spot + reach + 0.01) / 100) * 100;
+    for (let L = hi; L >= lo; L -= 100){
+      const K = Math.round((L - 0.01) * 100) / 100;
+      if (Math.abs(K - spot) > reach + 0.005) continue;
+      const yesUsd = spot - K, noUsd = K - spot;
+      rows.push({K, ticker: o.event + '-T' + K.toFixed(2), yes_usd: yesUsd, no_usd: noUsd,
+                 yes_sd: oneSd ? yesUsd / oneSd : null, no_sd: oneSd ? noUsd / oneSd : null});
+    }
+  }
+  return {stale: reasons.length > 0, reasons, candle_age_s: candleAge, frozen_run: frozenRun, sd1_15: sd15, sd1_60: sd60, sd_used: sd1, sd_src: sdSrc, one_sd_usd: oneSd,
+          mins_left: mins, spot, event: o.event, rows};
+}
+// ---- end SD room ----
+// ---- TREND row (context only) ----
+// Change over the last N minutes = current Coinbase spot - close of the 1-min candle that ended N minutes ago (nearest
+// completed candle, up to 3 min earlier if missing). sd units = change / (spot * sd1_60 * sqrt(N)), sd1_60 = 1-min sd over the last 60 min.
+// Arrow: up green / down red, or flat grey when |change| < 0.25 sd of that horizon. Hidden when the SD panel says DATA STALE.
+const TREND_H = [60, 30, 15, 5], TREND_FLAT_SD = 0.25;
+function trendRows(candles, spot, nowSec, sd1_60){
+  const out = [];
+  for (const n of TREND_H){
+    const endT = Math.round((nowSec - n * 60) / 60) * 60;   // minute boundary N minutes ago
+    let past = null, pastEnd = null;
+    for (let k = 0; k < 3; k++){
+      const c = candles.get(endT - 60 - 60 * k);            // candle starting at (end - 60) closes at end
+      if (c && c.length >= 5 && c[4] > 0){ past = c[4]; pastEnd = endT - 60 * k; break; }
+    }
+    const chg = (spot && past) ? spot - past : null;
+    const denom = (spot && sd1_60 > 0) ? spot * sd1_60 * Math.sqrt(n) : null;
+    const sdu = (chg != null && denom) ? chg / denom : null;
+    let arrow = '▶', tone = 'flat';
+    if (sdu != null && Math.abs(sdu) >= TREND_FLAT_SD){ if (sdu > 0){ arrow = '▲'; tone = 'up'; } else { arrow = '▼'; tone = 'down'; } }
+    out.push({minutes: n, past, past_end: pastEnd, chg_usd: chg, sd: sdu, arrow, tone});
+  }
+  return out;
+}
+// Avg move per minute = mean of |close - previous close| in $ over the last N completed 1-min candles (N = 15, 60).
+function avgAbsMove(candles, nowSec, n){
+  const ts = [...candles.keys()].filter(t => t + 60 <= nowSec).sort((a, b) => a - b);
+  if (!ts.length) return null;
+  const end = ts[ts.length - 1];
+  const d = [];
+  for (let i = 0; i < n; i++){
+    const a = candles.get(end - 60 * (i + 1)), b = candles.get(end - 60 * i);
+    if (!a || !b) return null;
+    d.push(Math.abs(b[4] - a[4]));
+  }
+  return d.reduce((x, y) => x + y, 0) / d.length;
+}
+// ---- end TREND row ----
+// ---- GOOD SETUP light ----
+// Green only when ALL hold: 15-5 min left to the close; sd-panel data fresh (same stale checks as sdRoom);
+// bot lean known (from sd_quotes.js 'lean', written by sd_quotes_writer.py with meter.py's bot_lean rule);
+// a strike on the bot's side with room >= 0.6 sd; that strike's Kalshi ask 70-95c (sd_quotes.js, snapshot <= 120 s old).
+// Asks missing/stale -> AMBER "check price on Kalshi". Deep (pulsing) when the best qualifying strike has >= 1.2 sd of room.
+const GS_ROOM_MIN = 0.6, GS_DEEP = 1.2, GS_ASK_LO = 70, GS_ASK_HI = 95, GS_WIN_HI = 15, GS_WIN_LO = 5, GS_Q_MAX_AGE = 120, GS_LEAN_MAX_AGE = 180;
+function gsClock(mins){ const ml = Math.max(0, mins), mm = Math.floor(ml), ss = Math.floor((ml - mm) * 60); return mm + ':' + String(ss).padStart(2, '0'); }
+function gsStrikeTxt(K){ return '$' + K.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function gsQuotesInfo(ev, nowSec, Q){
+  Q = Q === undefined ? (typeof window !== 'undefined' ? window.SD_QUOTES : null) : Q;
+  if (!Q || Q.event !== ev) return {loaded: !!Q, same_event: false, asks_ok: false, age: null, lean: null, q: null};
+  const age = Q.snapshot_ts ? nowSec - Q.snapshot_ts : null;
+  const asks_ok = !!(Q.q && age != null && age <= GS_Q_MAX_AGE);
+  let lean = null;
+  const writtenAge = Q.written_ts ? nowSec - Q.written_ts : null;
+  if (Q.lean && (Q.lean.side === 'yes' || Q.lean.side === 'no') && writtenAge != null && writtenAge <= GS_LEAN_MAX_AGE) lean = Q.lean;
+  return {loaded: true, same_event: true, asks_ok, age, lean, q: Q.q || null};
+}
+function goodSetup(r, qi, nowSec){
+  const mins = r.mins_left;
+  const lean = qi.lean;
+  const out = {state: 'off', reason: '', best: null, lean, mins_left: mins};
+  // 1. data freshness (same checks as the SD panel)
+  if (r.stale || r.one_sd_usd == null){
+    out.reason = 'data stale' + (r.reasons && r.reasons.length ? ' (' + r.reasons[0] + ')' : '');
+    return out;
+  }
+  // 2. time window 15-5 min
+  if (mins > GS_WIN_HI + 1e-9){ out.reason = 'too early (' + gsClock(mins) + ' left)'; return out; }
+  if (mins < GS_WIN_LO - 1e-9 || r.closed){ out.reason = 'too late (' + gsClock(mins) + ' left)'; return out; }
+  // 3. bot lean
+  if (!lean){
+    out.reason = !qi.loaded ? 'no bot lean (sd_quotes.js not loaded)' : (!qi.same_event ? 'no bot lean (sidecar is for another hour)' : 'no bot lean');
+    return out;
+  }
+  const side = lean.side;
+  // 4. strikes on the bot's side with room >= 0.6 sd (sd panel rows +- $400, plus sidecar strikes within +- $1500)
+  const strikes = new Set();
+  for (const x of r.rows) strikes.add(x.K);
+  if (qi.q) for (const k of Object.keys(qi.q)){ const K = Math.round(parseFloat(k) * 100) / 100; if (Math.abs(K - r.spot) <= 1500) strikes.add(K); }
+  const botK = lean.strike != null ? lean.strike : (lean.level != null ? lean.level - 0.01 : null);
+  const cands = [];
+  for (const K of strikes){
+    const roomUsd = side === 'yes' ? (r.spot - K) : (K - r.spot);
+    const roomSd = roomUsd / r.one_sd_usd;
+    if (roomSd < GS_ROOM_MIN - 1e-9) continue;
+    let ask = null;
+    if (qi.asks_ok && qi.q){ const v = qi.q[K.toFixed(2)]; if (v) ask = side === 'yes' ? v[0] : v[1]; }
+    const cents = (ask == null || !isFinite(ask)) ? null : Math.round(ask * 100);
+    const cushion = botK == null ? null : (side === 'yes' ? botK - K : K - botK);
+    cands.push({side, K, ask, cents, room_sd: roomSd, room_usd: roomUsd, cushion_usd: cushion, bot_K: botK});
+  }
+  // best = most room in sd (safest), tie -> cheaper ask
+  cands.sort((a, b) => (b.room_sd - a.room_sd) || ((a.cents == null ? 999 : a.cents) - (b.cents == null ? 999 : b.cents)));
+  if (!cands.length){ out.reason = 'no ' + side.toUpperCase() + ' strike with ≥ 0.6 sd of room'; return out; }
+  // 5. ask 70-95c
+  if (!qi.asks_ok){
+    out.best = cands[0]; out.state = 'amber';
+    out.reason = 'AMBER: check price on Kalshi' + (qi.age != null && qi.same_event ? ' (asks ' + Math.round(qi.age) + ' s old)' : ' (asks unavailable)');
+    return out;
+  }
+  const priced = cands.filter(c => c.cents != null && c.cents >= GS_ASK_LO && c.cents <= GS_ASK_HI);
+  if (!priced.length){
+    if (cands.every(c => c.cents == null)){ out.best = cands[0]; out.state = 'amber'; out.reason = 'AMBER: check price on Kalshi (no ask for these strikes)'; return out; }
+    const near = cands.filter(c => c.cents != null).map(c => gsStrikeTxt(c.K) + ' ' + c.cents + '¢').join(', ');
+    out.reason = 'no strike with room at 70–95¢' + (near ? ' (' + side.toUpperCase() + ' asks on room strikes: ' + near + ')' : '');
+    return out;
+  }
+  out.best = priced[0];
+  out.state = out.best.room_sd >= GS_DEEP - 1e-9 ? 'deep' : 'green';
+  return out;
+}
+// ---- THIS HOUR chart: BTC net $ change from the current PT hour's opening price ----
+// Open = open of the Coinbase 1-min candle that starts at the top of the PT hour. Points = closes of completed 1-min
+// candles in this hour, plotted at the minute they closed, plus the live ticker at "now". Resets when the hour changes.
+function hourSeries(candles, spot, nowSec){
+  const hourStart = Math.floor(nowSec / 3600) * 3600;
+  const oc = candles.get(hourStart);
+  const open = (oc && oc.length >= 5 && oc[3] > 0) ? oc[3] : null;
+  const pts = [];
+  if (open){
+    pts.push({m: 0, px: open});
+    for (let t = hourStart; t + 60 <= nowSec; t += 60){
+      const c = candles.get(t);
+      if (c && c.length >= 5 && c[4] > 0) pts.push({m: (t + 60 - hourStart) / 60, px: c[4]});
+    }
+    if (spot) pts.push({m: Math.min(60, (nowSec - hourStart) / 60), px: spot, live: true});
+  }
+  for (const p of pts){ p.usd = open ? p.px - open : null; p.pct = open ? (p.px - open) / open * 100 : null; }
+  const last = pts.length ? pts[pts.length - 1] : null;
+  return {hourStart, open, pts, net_usd: last ? last.usd : null, net_pct: last ? last.pct : null, elapsed_min: (nowSec - hourStart) / 60};
+}
+// ---- end THIS HOUR chart ----
+// ======================= END CORE =======================
+
+if (typeof document !== 'undefined'){
+const $ = id => document.getElementById(id);
+const candles = new Map(); window.__candles = candles;   // read-only test handle
+let spot = null, lastOk = 0, lastErr = '', booted = false, busy = false, lastCandleFetch = 0;
+const fmtUsd = x => x == null ? '—' : '$' + Math.round(x).toLocaleString('en-US');
+function pctTxt(p){ if (p == null) return 'n/a'; if (p >= 0.995) return '99.5%+'; if (p >= 0.95) return (p * 100).toFixed(1) + '%'; return Math.round(p * 100) + '%'; }
+function ord(n){ n = Math.round(n); const s = (n % 100 >= 10 && n % 100 <= 20) ? 'th' : ({1:'st',2:'nd',3:'rd'}[n % 10] || 'th'); return n + s; }
+function ptClock(ms){ return new Intl.DateTimeFormat('en-US', {timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: false}).format(new Date(ms)); }
+function ptHour12(sec){ return new Intl.DateTimeFormat('en-US', {timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit'}).format(new Date(sec * 1000)); }
+function cls(p){ return p >= 0.9 ? 'hi' : (p < 0.6 ? 'lo' : ''); }
+
+// ---- Calm cushion setup light (paper-watch rule; thresholds from the cushion backtest, DEV calm tercile) ----
+const CALM_SD15 = 0.00074, CALM_RNG = 0.0053;
+function calmSetup(o){
+  const m = o.meter, sd = m.sd1_15, rngPct = (m.range_15m_usd != null && o.spot) ? m.range_15m_usd / o.spot : null;
+  const sdOk = sd != null && sd <= CALM_SD15 + 1e-12, rngOk = rngPct != null && rngPct <= CALM_RNG + 1e-12;
+  const known = sd != null || rngPct != null;
+  const pick = side => (o.strikes[side] || []).find(r => r.cushion === 200) || null;
+  return {on: sdOk || rngOk, known, sd, sdOk, rngPct, rngOk, yes: pick('yes'), no: pick('no')};
+}
+function renderCalm(o){
+  const c = calmSetup(o), L = $('calmLight');
+  L.textContent = !c.known ? '—' : (c.on ? 'ON' : 'OFF');
+  L.className = 'badge' + (!c.known ? '' : (c.on ? ' on' : ' off'));
+  const mark = ok => ok ? ' <span class="ok">✓</span>' : ' <span class="no">✗</span>';
+  $('calmSd').innerHTML = c.sd != null ? c.sd.toFixed(5) + ' vs 0.00074' + mark(c.sdOk) : '—';
+  $('calmRng').innerHTML = c.rngPct != null ? (c.rngPct * 100).toFixed(2) + '% vs 0.53%' + mark(c.rngOk) : '—';
+  let h = '<tr><th>Side</th><th>Strike (≥)</th><th>Dist</th><th>Hold 15m / v2</th></tr>';
+  for (const [side, r] of [['yes', c.yes], ['no', c.no]]){
+    const lab = side.toUpperCase() + '<br><span class="small mut">' + (side === 'yes' ? '2 below spot' : '2 above spot') + '</span>';
+    if (!r){ h += '<tr><td>' + lab + '</td><td colspan="3" class="mut">waiting…</td></tr>'; continue; }
+    h += '<tr><td>' + lab + '</td><td>$' + (r.level - 0.01).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</td><td>' + (r.dist > 0 ? '+' : '−') + '$' + Math.abs(r.dist) + '</td><td><span class="' + cls(r.hold15) + '">' + pctTxt(r.hold15) + '</span> / <span class="' + cls(r.holdV2) + '">' + pctTxt(r.holdV2) + '</span></td></tr>';
+  }
+  $('calmStrikes').innerHTML = h;
+}
+// ---- end Calm cushion setup ----
+
+// ---- SD room panel ----
+const sdPct = v => (v == null || !isFinite(v)) ? '—' : (v * 100).toFixed(3) + '%';
+function sdCmpHtml(r){
+  const a = '<span class="sdc' + (r.sd_src === '15m' || r.sd_src === '15m-only' ? ' used' : '') + '">' + sdPct(r.sd1_15) + ' <small>(15m)</small>' + (r.sd_src === '15m' ? ' <b class="useTag">← using 15m</b>' : '') + '</span>';
+  if (r.sd_src === '15m-only') return a + '<span class="sdc na">1h not ready yet, using 15m</span>';
+  const b = '<span class="sdc' + (r.sd_src === '1h' ? ' used' : '') + '">' + sdPct(r.sd1_60) + ' <small>(1h)</small>' + (r.sd_src === '1h' ? ' <b class="useTag">← using 1h</b>' : '') + '</span>';
+  return a + b;
+}
+function sdBand(r){
+  if (r == null || !isFinite(r)) return '';
+  if (r < 0.3) return 'b-red';
+  if (r < 0.6) return 'b-amber';
+  if (r < 1.2) return 'b-lg';
+  return 'b-deep';
+}
+const sdTxt = r => (r == null || !isFinite(r)) ? '—' : (r < 0 ? '−' : '') + Math.abs(r).toFixed(2);
+const usdSigned = d => { const a = Math.abs(d), r = Math.round(a);
+  return (r === 0 ? '' : (d > 0 ? '+' : '−')) + '$' + r.toLocaleString('en-US'); };
+// ---- Kalshi prices for the SD panel ----
+// Source 1 (live): the page asks Kalshi's public market data straight from the browser every ~12 s (no keys). Kalshi only sends
+//   CORS headers to https://kalshi.com, so this FAILS from a local file:// page (origin null) in every browser; the code still tries
+//   (a failed probe is retried every 60 s) so it starts working by itself if Kalshi ever opens CORS or the page is served from an allowed origin.
+// Source 2 (fallback): sd_quotes.js next to this file (written on the box every 20 s from the recorder's ~30-s snapshot);
+//   a <script src> from the same folder is not subject to CORS.
+// If neither has fresh data, the table says "prices unavailable" and everything else keeps working.
+const KP_BASE = 'https://api.elections.kalshi.com/trade-api/v2/markets';
+const KP_MAX_AGE_S = 120, KP_EVERY_MS = 12000, KP_REPROBE_MS = 60000;
+const KP = {direct: null, directErr: '', lastTry: 0, busy: false};   // direct: {event, ts, q} of the last good live fetch
+let kpDirectOk = null, kpDirectFailAt = 0;                           // null = not probed yet, true/false after the first probe
+const kpMON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+// current hourly event ticker, built from the hour's close in Eastern Time (same format as live.py / sd_quotes_writer.py): KXBTCD-26DEC0901
+function kpEventNow(nowSec){
+  const close = (Math.floor(nowSec / 3600) + 1) * 3600;
+  const p = {};
+  new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', year: '2-digit', month: 'numeric', day: '2-digit', hour: '2-digit', hourCycle: 'h23'})
+    .formatToParts(new Date(close * 1000)).forEach(x => { p[x.type] = x.value; });
+  return 'KXBTCD-' + p.year + kpMON[parseInt(p.month, 10) - 1] + p.day + String(parseInt(p.hour, 10) % 24).padStart(2, '0');
+}
+const kpNum = x => { const v = parseFloat(x); return isFinite(v) ? v : null; };
+async function kpFetchDirect(){
+  if (KP.busy) return;
+  const nowMs = Date.now();
+  if (kpDirectOk === false && nowMs - kpDirectFailAt < KP_REPROBE_MS) return;   // known blocked: probe only once a minute
+  KP.busy = true;
+  const ev = kpEventNow(nowMs / 1000);
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const res = await fetch(KP_BASE + '?event_ticker=' + encodeURIComponent(ev) + '&limit=200', {signal: ctl.signal, cache: 'no-store', credentials: 'omit'});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await res.json();
+    const q = {};
+    for (const m of (j.markets || [])){
+      if (m.strike_type && m.strike_type !== 'greater') continue;
+      const K = kpNum(m.floor_strike); if (K == null) continue;
+      q[K.toFixed(2)] = [kpNum(m.yes_ask_dollars), kpNum(m.no_ask_dollars)];
+    }
+    if (!Object.keys(q).length) throw new Error('no markets');
+    KP.direct = {event: ev, ts: Date.now() / 1000, q};
+    kpDirectOk = true; KP.directErr = '';
+  } catch (e) {
+    kpDirectOk = false; kpDirectFailAt = Date.now();
+    KP.directErr = (e && e.name === 'AbortError') ? 'timeout' : 'blocked or offline';
+  } finally {
+    clearTimeout(to); KP.busy = false;
+    if (kpDirectOk) { renderSd(); renderGoodSetup(); renderHourChart(); }
+  }
+}
+setInterval(kpFetchDirect, KP_EVERY_MS);
+kpFetchDirect();
+window.__KP = {get direct(){ return kpDirectOk; }, get err(){ return KP.directErr; }, book: kpBook, event: kpEventNow};   // read-only debug handle
+
+let sdQuotesLoadedAt = 0;
+function loadSdQuotes(){
+  const el = document.createElement('script');
+  el.src = 'sd_quotes.js?v=' + Date.now();
+  el.onload = () => { sdQuotesLoadedAt = Date.now(); el.remove(); renderSd(); renderGoodSetup(); renderHourChart(); };
+  el.onerror = () => { el.remove(); };
+  document.head.appendChild(el);
+}
+setInterval(loadSdQuotes, 15000);
+loadSdQuotes();
+// best fresh price book for this event: {src: 'live'|'box', age, q}, or null
+function kpBook(ev){
+  const nowS = Date.now() / 1000;
+  const D = KP.direct;
+  if (D && D.event === ev && nowS - D.ts <= KP_MAX_AGE_S) return {src: 'live', age: nowS - D.ts, q: D.q};
+  const Q = window.SD_QUOTES;
+  if (Q && Q.event === ev && Q.q && Q.snapshot_ts && nowS - Q.snapshot_ts <= KP_MAX_AGE_S) return {src: 'box', age: nowS - Q.snapshot_ts, q: Q.q};
+  return null;
+}
+function sdQuoteFor(ev, K){
+  const b = kpBook(ev);
+  if (!b) return null;
+  const v = b.q[K.toFixed(2)];
+  if (!v) return null;
+  return {yes: v[0], no: v[1], age: b.age};
+}
+const askTxt = a => (a == null) ? '—' : Math.round(a * 100) + '¢';
+// value of one side: fair (cents, model normal curve of the room in sd, clamped 1-99) vs ask (cents); edge = fair - ask
+const KP_VALUE_C = 5, KP_STEAL_C = 10;
+function kpValue(roomSd, ask, isNo){
+  if (roomSd == null || !isFinite(roomSd) || ask == null || !(ask > 0)) return null;
+  const fair = Math.min(99, Math.max(1, Math.round(phi(roomSd) * 100)));
+  const askC = Math.round(ask * 100), edge = fair - askC;
+  const tier = edge >= KP_STEAL_C ? 'steal' : (edge >= KP_VALUE_C ? 'value' : (edge < 0 ? 'over' : 'fair'));
+  return {fair, askC, edge, tier};
+}
+function kpCell(v){
+  if (!v) return '<td class="px v-none">—</td>';
+  const lab = v.tier === 'steal' ? 'STEAL' : v.tier === 'value' ? 'VALUE' : (v.tier === 'over' && v.edge <= -2) ? 'OVERPRICED' : '';   // a 1c miss is rounding noise: dimmed, not flagged
+  const eTxt = (v.edge > 0 ? '+' : (v.edge < 0 ? '−' : '')) + Math.abs(v.edge) + '¢';
+  return '<td class="px v-' + (v.tier === 'fair' ? 'fair' : v.tier) + '">'
+    + '<span class="pa"><small>ask</small>' + v.askC + '¢</span>'
+    + '<span class="pf">fair ' + v.fair + '¢</span>'
+    + '<span class="pe ' + (v.edge > 0 ? 'pos' : v.edge < 0 ? 'neg' : 'zer') + '">' + eTxt + (lab ? '<i class="pbadge">' + lab + '</i>' : '') + '</span></td>';
+}
+// no live ask: still show the model's fair price in cents (big), so he can compare it with the Kalshi app by eye
+function kpFairC(roomSd){
+  if (roomSd == null || !isFinite(roomSd)) return null;
+  return Math.min(99, Math.max(1, Math.round(phi(roomSd) * 100)));
+}
+function kpFairOnlyCell(roomSd){
+  const f = kpFairC(roomSd);
+  if (f == null) return '<td class="px v-faironly v-none">—</td>';
+  const m = f > 50;   // majority side = the cushion side: bold and brighter
+  return '<td class="px v-faironly"><span class="fo' + (m ? ' win' : ' lose') + '"><small>fair</small>' + f + '¢</span></td>';
+}
+
+
+// ---- shine streak tiers ----
+// For each strike+side, the "safe streak" = continuous minutes it has met the shiny rule (sd room >= 2 or fair >= 95%),
+// found by replaying the page's max(sd15, sd60) math at each past minute (1-min candle closes), back as far as the candles go
+// (25 h loaded), so it is right after a reload. Minutes left for a past minute = time to the next top of the hour after it.
+// Tiers by streak: >= 60 min Gold, >= 30 Silver, >= 15 Diamond, >= 5 Purple, < 5 plain weaker glow.
+const STREAK_TIERS = {
+  gold:    {key: 'gold',    label: '🥇 GOLD',    min: 60},
+  silver:  {key: 'silver',  label: '🥈 SILVER',  min: 30},
+  diamond: {key: 'diamond', label: '💎 DIAMOND', min: 15},
+  purple:  {key: 'purple',  label: '💜 PURPLE',  min: 5},
+  plain:   {key: 'plain',   label: '✨ < 5m',    min: 0}
+};
+function streakTxt(v){ const m = Math.floor(v.mins); return (v.capped ? '≥ ' : '') + (m >= 60 ? Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') + 'm' : m + 'm'); }
+function streakIdTxt(id){ const [k, side] = id.split('|'); return side.toUpperCase() + ' $' + parseFloat(k).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function streakTier(mins){
+  if (mins >= 60) return STREAK_TIERS.gold;
+  if (mins >= 30) return STREAK_TIERS.silver;
+  if (mins >= 15) return STREAK_TIERS.diamond;
+  if (mins >= 5) return STREAK_TIERS.purple;
+  return STREAK_TIERS.plain;
+}
+const STREAK_ROOM = 2, STREAK_FAIR = 95, STREAK_MAX_BACK = 240;
+let streakCache = {key: '', map: null};
+// sd15 / sd60 of 1-min log returns ending at candle start time tEnd (same definitions as compute())
+function sdAt(closes, tEnd){
+  const ret = t => { const a = closes.get(t - 60), b = closes.get(t); return (a && b) ? Math.log(b / a) : null; };
+  const r15 = []; for (let i = 0; i < 15; i++) r15.push(ret(tEnd - 60 * i));
+  const sd15 = r15.includes(null) ? null : sd(r15);
+  const r60 = []; for (let i = 0; i < 60; i++){ const v = ret(tEnd - 60 * i); if (v !== null) r60.push(v); }
+  const sd60 = r60.length >= 45 ? sd(r60) : null;
+  let u = sd15;
+  if (sd60 != null && sd60 > 0 && (sd15 == null || sd60 > sd15)) u = sd60;
+  return u;
+}
+// returns Map "K|side" -> {mins, capped}
+function safeStreaks(r, nowSec){
+  const out = new Map();
+  const key = Math.floor(nowSec / 60) + '|' + r.rows.map(x => x.K).join(',') + '|' + candles.size;
+  const closes = new Map(); for (const [t, c] of candles) if (t + 60 <= nowSec) closes.set(t, c[4]);
+  const ts = [...closes.keys()].sort((a, b) => a - b);
+  if (!ts.length) return out;
+  const newest = ts[ts.length - 1];
+  const sides = [];
+  for (const x of r.rows) for (const side of ['yes', 'no']) sides.push({K: x.K, side});
+  // current state uses the live values already shown in the table
+  const cur = new Map();
+  for (const x of r.rows){
+    cur.set(x.K + '|yes', (x.yes_sd >= STREAK_ROOM) || (kpFairC(x.yes_sd) >= STREAK_FAIR));
+    cur.set(x.K + '|no', (x.no_sd >= STREAK_ROOM) || (kpFairC(x.no_sd) >= STREAK_FAIR));
+  }
+  const sdCache = new Map();
+  for (const sd_ of sides){
+    const id = sd_.K + '|' + sd_.side;
+    if (!cur.get(id)){ out.set(id, {mins: 0, capped: false}); continue; }
+    let mins = Math.max(0, (nowSec - (newest + 60)) / 60);   // partial minute since the newest completed candle closed
+    let capped = false, broke = false;
+    for (let k = 0; k < STREAK_MAX_BACK; k++){
+      const e = newest - 60 * k;                 // candle start; it closed at e+60 = evaluation time
+      const evalT = e + 60;
+      const px = closes.get(e);
+      if (px == null){ capped = true; break; }
+      if (!sdCache.has(e)) sdCache.set(e, sdAt(closes, e));
+      const sdv = sdCache.get(e);
+      const close = (Math.floor(evalT / 3600) + 1) * 3600;
+      const minsLeft = (close - evalT) / 60;
+      if (!(sdv > 0) || minsLeft <= 0){ broke = true; break; }   // no sd (or hour boundary with 0 left): treat as not safe
+      const oneSd = px * sdv * Math.sqrt(minsLeft);
+      const room = (sd_.side === 'yes' ? (px - sd_.K) : (sd_.K - px)) / oneSd;
+      const fair = kpFairC(room);
+      if (!(room >= STREAK_ROOM || fair >= STREAK_FAIR)){ broke = true; break; }
+      mins += 1;
+    }
+    if (!broke && !capped) capped = true;
+    out.set(id, {mins, capped});
+  }
+  return out;
+}
+// ---- mini hourly chart panel under the spot row (cushion table) ----
+// Chart: BTC 1-min closes from the top of the hour to now (same candles the page loads), the hour's open (dashed),
+//   horizontal lines for the strikes shown in the table, and a shaded +/-1 sd cone from now to the close:
+//   half-width at t minutes ahead = spot * sd_used * sqrt(t), sd_used = max(sd15, sd60).
+// Chips: change since the hour open, hour high/low, 5-min momentum ($/min) and whether it points toward or away from the
+//   safest pick's strike, current speed ($/min = spot * sd_used) with the CALM/NORMAL/WILD label, time left.
+let miniOpen = true;
+try { const v = localStorage.getItem('miniChartOpen'); if (v != null) miniOpen = v === '1'; } catch (e) {}
+const miniUsd = (x, d) => (x == null || !isFinite(x)) ? '—' : '$' + Math.abs(x).toLocaleString('en-US', {minimumFractionDigits: d == null ? 0 : d, maximumFractionDigits: d == null ? 0 : d});
+const miniSgn = (x, d) => (x == null || !isFinite(x)) ? '—' : (Math.round(Math.abs(x) * Math.pow(10, d || 0)) === 0 ? '' : (x > 0 ? '+' : '−')) + miniUsd(x, d);
+function miniMomentum(nowSec){
+  // $/min over the last 5 minutes: (spot - close of the candle that ended 5 min ago) / 5
+  const endT = Math.round((nowSec - 5 * 60) / 60) * 60;
+  for (let k = 0; k < 3; k++){
+    const c = candles.get(endT - 60 - 60 * k);
+    if (c && c.length >= 5 && c[4] > 0 && spot) return (spot - c[4]) / (5 - k);
+  }
+  return null;
+}
+// daily per-minute movement over the last 24 h of completed 1-min candles: avg absolute close-to-close $ move, and the biggest one
+function miniDaily(nowSec){
+  const ts = [...candles.keys()].filter(t => t + 60 <= nowSec && t >= nowSec - 24 * 3600 - 60).sort((a, b) => a - b);
+  const d = [];
+  for (let i = 1; i < ts.length; i++){
+    if (ts[i] - ts[i - 1] !== 60) continue;
+    d.push(Math.abs(candles.get(ts[i])[4] - candles.get(ts[i - 1])[4]));
+  }
+  if (d.length < 60) return null;
+  return {avg: d.reduce((a, b) => a + b, 0) / d.length, max: Math.max(...d), n: d.length};
+}
+// ---- chart crosshair + settle samples ----
+let mcHover = null;                                   // {m: minutes into the hour, y: svg y} while hovering / touching the chart
+let settleAcc = {hour: 0, n: 0, sum: 0, lastT: 0};   // running settle average (this page's price samples in the last 60 s)
+function mcPT(sec){ return new Intl.DateTimeFormat('en-US', {timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit'}).format(new Date(sec * 1000)); }
+function mcCrossParts(M, hov){
+  const idle = '<span class="mut">Hover or touch the chart: time (PT), price and distance to the nearest strike.</span>';
+  if (!M || !hov) return {svg: '', html: idle};
+  const m = Math.max(0, Math.min(60, hov.m)), x = M.L + M.pw * m / 60;
+  const Yp = p => M.Tp + M.ph * (M.hi - p) / (M.hi - M.lo);
+  const Pp = y => M.hi - (y - M.Tp) / M.ph * (M.hi - M.lo);
+  let price, line1;
+  const k = M.cdl.find(c => Math.floor(m) === Math.floor(c.m));
+  const f0 = v => '$' + Math.round(v).toLocaleString('en-US');
+  if (m <= M.nowM + 0.5 && k){
+    price = k.c;
+    line1 = '<b>' + mcPT(M.hourStart + Math.floor(m) * 60) + ' PT</b> · O ' + f0(k.o) + ' H ' + f0(k.h) + ' L ' + f0(k.l) + ' C ' + f0(k.c) + ' · vol ' + k.v.toFixed(1) + ' BTC';
+  } else if (m > M.nowM){
+    price = Pp(hov.y);
+    const w = M.coneUnit * Math.sqrt(Math.max(0, m - M.nowM));
+    line1 = '<b>' + mcPT(M.hourStart + m * 60) + ' PT (ahead)</b> · price at cursor ' + f0(price) + (w ? ' · ±1 sd here ' + f0(M.spot - w) + '–' + f0(M.spot + w) : '');
+  } else { price = Pp(hov.y); line1 = '<b>' + mcPT(M.hourStart + m * 60) + ' PT</b> · no candle'; }
+  let near = null;
+  for (const r of M.rows) if (!near || Math.abs(r.K - price) < Math.abs(near.K - price)) near = r;
+  let line2 = '';
+  if (near){
+    const d = near.K - price, sdv = M.oneSd ? Math.abs(d) / M.oneSd : null;
+    line2 = ' · nearest strike $' + near.K.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' is ' + (d >= 0 ? '+' : '−') + '$' + Math.abs(Math.round(d)).toLocaleString('en-US') + (sdv != null ? ' (' + sdv.toFixed(2) + ' sd)' : '');
+  }
+  const yy = Math.max(M.Tp, Math.min(M.Tp + M.ph, Yp(price)));
+  const svg = '<line class="mcXh" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + M.Tp + '" y2="' + (M.Tp + M.ph + 31) + '"/>'
+    + '<line class="mcXh" x1="' + M.L + '" x2="' + (M.W - M.R) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '"/>'
+    + '<circle class="mcXhDot" cx="' + x.toFixed(1) + '" cy="' + yy.toFixed(1) + '" r="3"/>';
+  return {svg, html: line1 + line2};
+}
+(function mcWire(){
+  let raf = 0, pend = null;
+  const apply = () => { raf = 0; if (!pend) return; const sv = document.getElementById('mcSvg'); if (!sv || !window.__mcModel) return;
+    const M = window.__mcModel, ctm = sv.getScreenCTM(); if (!ctm) return;
+    const pt = sv.createSVGPoint(); pt.x = pend.cx; pt.y = pend.cy; const lp = pt.matrixTransform(ctm.inverse());
+    const x = lp.x, y = lp.y;
+    if (x < M.L || x > M.W - M.R || y < M.Tp || y > M.Tp + M.ph + 31) { mcHover = null; }
+    else mcHover = {m: (x - M.L) / M.pw * 60, y: Math.min(y, M.Tp + M.ph)};
+    const c = mcCrossParts(M, mcHover), g = document.getElementById('mcCross'), ro = document.getElementById('mcReadout');
+    if (g) g.innerHTML = c.svg; if (ro) ro.innerHTML = c.html; };
+  const onMove = e => { const t = e.target; if (!(t && t.closest && t.closest('#mcSvg'))) return; pend = {cx: e.clientX, cy: e.clientY}; if (!raf) raf = requestAnimationFrame(apply); };
+  document.addEventListener('pointermove', onMove, {passive: true});
+  document.addEventListener('pointerdown', e => { const t = e.target; if (t && t.closest && t.closest('#mcSvg')) onMove(e); else if (mcHover){ mcHover = null; const g = document.getElementById('mcCross'), ro = document.getElementById('mcReadout'); const c = mcCrossParts(window.__mcModel, null); if (g) g.innerHTML = c.svg; if (ro) ro.innerHTML = c.html; } }, {passive: true});
+  document.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && e.target && e.target.closest && e.target.closest('#mcSvg') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#mcSvg'))){ mcHover = null; const g = document.getElementById('mcCross'), ro = document.getElementById('mcReadout'); const c = mcCrossParts(window.__mcModel, null); if (g) g.innerHTML = c.svg; if (ro) ro.innerHTML = c.html; } }, {passive: true});
+})();
+function miniHourHL(H){
+  let hi = -Infinity, lo = Infinity;
+  for (let t = H.hourStart; t < H.hourStart + 3600; t += 60){
+    const c = candles.get(t);
+    if (c && c.length >= 5){ if (c[2] > hi) hi = c[2]; if (c[1] > 0 && c[1] < lo) lo = c[1]; }
+  }
+  if (spot){ hi = Math.max(hi, spot); lo = Math.min(lo, spot); }
+  return isFinite(hi) ? {hi, lo} : null;
+}
+function miniPanelHtml(r, bp, nowSec){
+  const H = hourSeries(candles, spot, nowSec);
+  const o = compute(candles, spot, nowSec);
+  const label = o.meter.label;
+  const safest = bp && bp.safest;
+  const mom = miniMomentum(nowSec);
+  const hl = miniHourHL(H);
+  const sdUsed = r.sd_used;
+  const speed = (spot && sdUsed > 0) ? spot * sdUsed : null;
+  const minsLeft = Math.max(0, r.mins_left);
+  const nowM = Math.min(60, Math.max(0, (nowSec - H.hourStart) / 60));
+  // ---- svg: 1-min candles + volume strip + cone + levels + crosshair (inline SVG, rebuilt each redraw: ~60 candles, cheap) ----
+  const W = 360, Hh = 216, L = 50, R = 84, Tp = 8, ph = 150, vTop = Tp + ph + 5, vH = 26;
+  const pw = W - L - R;
+  const cdl = [];   // this hour's 1-min candles (the forming minute is included, closed at the live price)
+  for (let t = H.hourStart; t < H.hourStart + 3600 && t <= nowSec; t += 60){
+    const c = candles.get(t);
+    if (!c || c.length < 6 || !(c[4] > 0)) continue;
+    const forming = t + 60 > nowSec;
+    let cl = c[4], hi_ = c[2], lo_ = c[1];
+    if (forming && spot){ cl = spot; hi_ = Math.max(hi_, spot); lo_ = Math.min(lo_, spot); }
+    cdl.push({m: (t - H.hourStart) / 60, o: c[3], h: hi_, l: lo_, c: cl, v: c[5] || 0, forming});
+  }
+  let lo = Infinity, hi = -Infinity;
+  for (const k of cdl){ lo = Math.min(lo, k.l); hi = Math.max(hi, k.h); }
+  if (hl){ lo = Math.min(lo, hl.lo); hi = Math.max(hi, hl.hi); }
+  const coneEnd = (spot && sdUsed > 0) ? spot * sdUsed * Math.sqrt(Math.max(0, 60 - nowM)) : 0;
+  // the y range follows the candles and the +/-1 sd cone; the +/-2 sd band is clipped to the plot (its tags show the real prices)
+  // keep the candles readable: the range is at least +/-0.5 x the +/-1 sd move around spot (the cone is clipped, its tags show the true prices)
+  if (spot){ const half = Math.max(spot - lo, hi - spot, 0.5 * coneEnd); lo = Math.min(lo, spot - half); hi = Math.max(hi, spot + half); }
+  if (!isFinite(lo)){ lo = 0; hi = 1; }
+  const pad = Math.max(5, (hi - lo) * 0.05); lo -= pad; hi += pad;
+  const X = m => L + pw * Math.max(0, Math.min(60, m)) / 60;
+  const Y = p => Tp + ph * (hi - p) / (hi - lo);
+  const yIn = y => Math.max(Tp + 6, Math.min(Tp + ph - 2, y));
+  const fmtP = v => '$' + Math.round(v).toLocaleString('en-US');
+  let g = '<defs><clipPath id="mcClip"><rect x="' + L + '" y="' + Tp + '" width="' + (W - L) + '" height="' + ph + '"/></clipPath></defs>';
+  // future zone + the final 60 s settle window (Kalshi settles on the 60-s average before the close)
+  g += '<rect class="mcFut" x="' + X(nowM).toFixed(1) + '" y="' + Tp + '" width="' + Math.max(0, X(60) - X(nowM)).toFixed(1) + '" height="' + ph + '"/>';
+  g += '<rect class="mcSettle" x="' + X(59).toFixed(1) + '" y="' + Tp + '" width="' + (X(60) - X(59)).toFixed(1) + '" height="' + (ph + vH + 5) + '"/>';
+  // playbook buy window: 10-to-8 minutes left = :50 to :52 PT
+  g += '<rect class="mcPbWin' + (nowM >= 50 && nowM <= 52 ? ' open' : '') + '" x="' + X(50).toFixed(1) + '" y="' + Tp + '" width="' + (X(52) - X(50)).toFixed(1) + '" height="' + (ph + vH + 5) + '"/>';
+  g += '<text class="mcPbWinT" x="' + ((X(50) + X(52)) / 2).toFixed(1) + '" y="' + (vTop + vH - 2) + '" text-anchor="middle">buy 10–8</text>';
+  g += '<text class="mcSettleT" x="' + (X(60) + 4).toFixed(1) + '" y="' + (vTop + vH - 2) + '">◂ 60s settle</text>';
+  // cone +/-1 sd and fainter +/-2 sd band
+  if (spot && coneEnd > 0){
+    const poly = k => { const up = [], dn = []; for (let i = 0; i <= 12; i++){ const m = nowM + (60 - nowM) * i / 12, w = k * spot * sdUsed * Math.sqrt(Math.max(0, m - nowM)); up.push(X(m).toFixed(1) + ',' + Y(spot + w).toFixed(1)); dn.unshift(X(m).toFixed(1) + ',' + Y(spot - w).toFixed(1)); } return up.concat(dn).join(' '); };
+    g += '<polygon class="mcCone2" clip-path="url(#mcClip)" points="' + poly(2) + '"/>';
+    g += '<polygon class="mcCone" clip-path="url(#mcClip)" points="' + poly(1) + '"/>';
+    // cone edges at 1.2 sd (tight, amber) and 2 sd (ideal, green): the playbook's room thresholds
+    const edgeLine = (k, cls) => { for (const sg of [1, -1]){ const pts = []; for (let i = 0; i <= 12; i++){ const m = nowM + (60 - nowM) * i / 12, w = sg * k * spot * sdUsed * Math.sqrt(Math.max(0, m - nowM)); pts.push(X(m).toFixed(1) + ',' + Y(spot + w).toFixed(1)); } g += '<polyline class="' + cls + '" clip-path="url(#mcClip)" points="' + pts.join(' ') + '"/>'; } };
+    edgeLine(1.2, 'mcEdge12'); edgeLine(2, 'mcEdge2');
+    // right-edge price tags, stacked away from the plot edge so they never overlap
+    const tagX = (X(60) + 4).toFixed(1), put = (lab, px, cls, y) => '<text class="mcConeT ' + cls + '" x="' + tagX + '" y="' + (y + 3).toFixed(1) + '">' + lab + ' ' + fmtP(px) + '</text>';
+    let yU2 = yIn(Y(spot + 2 * coneEnd)), yU12 = Math.max(yIn(Y(spot + 1.2 * coneEnd)), yU2 + 10), yU1 = Math.max(yIn(Y(spot + coneEnd)), yU12 + 10);
+    let yD2 = yIn(Y(spot - 2 * coneEnd)), yD12 = Math.min(yIn(Y(spot - 1.2 * coneEnd)), yD2 - 10), yD1 = Math.min(yIn(Y(spot - coneEnd)), yD12 - 10);
+    g += put('+2sd', spot + 2 * coneEnd, 'two', yU2) + put('+1.2sd', spot + 1.2 * coneEnd, 't12', yU12) + put('+1sd', spot + coneEnd, 'one', yU1)
+      + put('−1sd', spot - coneEnd, 'one', yD1) + put('−1.2sd', spot - 1.2 * coneEnd, 't12', yD12) + put('−2sd', spot - 2 * coneEnd, 'two', yD2);
+  }
+  // strike lines (faint); label only the safest and the strikes nearest spot when there are many
+  const nearKs = r.rows.slice().sort((a, b) => Math.abs(a.K - spot) - Math.abs(b.K - spot)).slice(0, 2).map(x => x.K);
+  const crowded = r.rows.length > 9;
+  for (const x of r.rows){
+    const y = Y(x.K);
+    if (y < Tp - 1 || y > Tp + ph + 1) continue;
+    const isSafe = safest && safest.K === x.K;
+    const isOut = (x.K > spot && x.no_sd >= 1) || (x.K < spot && x.yes_sd >= 1);
+    g += '<line class="mcStrike' + (isSafe ? ' safe' : (isOut ? ' out' : '')) + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
+    if (crowded && !isSafe && !nearKs.includes(x.K)) continue;
+    g += '<text class="mcStrikeT' + (isSafe ? ' safe' : '') + '" x="' + (L - 4) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + Math.round(x.K + 0.01).toLocaleString('en-US') + (isSafe ? ' ★' : '') + '</text>';
+  }
+  // hour open, hour high / low (dashed, with price labels)
+  if (H.open){
+    const y = Y(H.open).toFixed(1);
+    g += '<line class="mcOpen" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/>';
+  }
+  if (hl){
+    g += '<line class="mcHi" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(hl.hi).toFixed(1) + '" y2="' + Y(hl.hi).toFixed(1) + '"/>';
+    g += '<text class="mcHiT" x="' + (L + 2) + '" y="' + (Y(hl.hi) - 2.5).toFixed(1) + '">HIGH ' + fmtP(hl.hi) + '</text>';
+    g += '<line class="mcLo" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(hl.lo).toFixed(1) + '" y2="' + Y(hl.lo).toFixed(1) + '"/>';
+    g += '<text class="mcLoT" x="' + (L + 2) + '" y="' + (Y(hl.lo) + 9).toFixed(1) + '">LOW ' + fmtP(hl.lo) + '</text>';
+  }
+  // volume strip (under the candles)
+  let vmax = 0; for (const k of cdl) vmax = Math.max(vmax, k.v);
+  const cw = Math.max(1.6, pw / 60 * 0.72);
+  if (vmax > 0){
+    g += '<line class="mcVolBase" x1="' + L + '" x2="' + (W - R) + '" y1="' + (vTop + vH) + '" y2="' + (vTop + vH) + '"/>';
+    for (const k of cdl){
+      const bh = Math.max(0.8, vH * k.v / vmax);
+      g += '<rect class="mcVol ' + (k.c >= k.o ? 'up' : 'dn') + '" x="' + (X(k.m + 0.5) - cw / 2).toFixed(1) + '" y="' + (vTop + vH - bh).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + bh.toFixed(1) + '"/>';
+    }
+    g += '<text class="mcVolT" x="' + (L - 4) + '" y="' + (vTop + 9) + '" text-anchor="end">vol</text>';
+  }
+  // candles (OHLC)
+  for (const k of cdl){
+    const up = k.c >= k.o, x = X(k.m + 0.5);
+    const yo = Y(k.o), yc = Y(k.c), top = Math.min(yo, yc), bh = Math.max(1, Math.abs(yo - yc));
+    g += '<line class="mcWick ' + (up ? 'up' : 'dn') + '" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + Y(k.h).toFixed(1) + '" y2="' + Y(k.l).toFixed(1) + '"/>';
+    g += '<rect class="mcBody ' + (up ? 'up' : 'dn') + (k.forming ? ' live' : '') + '" x="' + (x - cw / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + bh.toFixed(1) + '"/>';
+  }
+  // 5-min EMA of the 1-min closes (thin)
+  if (cdl.length > 5){
+    let e = cdl[0].c; const al = 2 / (5 + 1), pts = [];
+    for (const k of cdl){ e = al * k.c + (1 - al) * e; pts.push(X(k.m + 0.5).toFixed(1) + ',' + Y(e).toFixed(1)); }
+    g += '<polyline class="mcEma" points="' + pts.join(' ') + '"/>';
+  }
+  // best pick strike (safest) and the strike typed in "Check any strike": horizontal line labeled with side and sd room
+  const lvl = [];
+  const PB = window.__lastPb, pbT = PB && PB.top && (PB.status !== 'none' || PB.top.pass >= 4) ? PB.top : null;
+  if (pbT) lvl.push({K: pbT.K, side: pbT.side, room: pbT.room, cls: 'pb', tag: PB.status === 'buy' ? '✔ PLAYBOOK BUY' : (PB.status === 'cand' ? '✔ PB CANDIDATE' : 'PB TOP ' + pbT.pass + '/5')});
+  if (safest && !(pbT && pbT.K === safest.K)) lvl.push({K: safest.K, side: safest.side, room: safest.room, cls: 'bp', tag: '★ BEST PICK'});
+  const typedK = (typeof asSnap === 'function' && typeof asLast === 'string') ? asSnap(asLast) : null;
+  if (typedK != null && r.one_sd_usd){
+    const yr = (spot - typedK) / r.one_sd_usd, side = yr >= 0 ? 'yes' : 'no';
+    if (!(safest && safest.K === typedK) && !(pbT && pbT.K === typedK)) lvl.push({K: typedK, side, room: Math.abs(yr), cls: 'ty', tag: '🔎 CHECK'});
+  }
+  const usedY = [];
+  for (const v of lvl){
+    const y0 = Y(v.K), off = y0 < Tp + 4 || y0 > Tp + ph - 2, y = yIn(y0);
+    g += '<line class="mcLvl ' + v.cls + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
+    let ty = y - 3; for (const u of usedY) if (Math.abs(ty - u) < 10) ty = u + 11; usedY.push(ty);
+    g += '<text class="mcLvlT ' + v.cls + '" x="' + (W - R - 3) + '" y="' + ty.toFixed(1) + '" text-anchor="end">' + v.tag + ' ' + v.side.toUpperCase() + ' ' + Math.round(v.K + 0.01).toLocaleString('en-US') + ' · ' + v.room.toFixed(1) + 'sd' + (off ? (y0 < Tp ? ' ▲' : ' ▼') : '') + '</text>';
+  }
+  // strikes outside the +/-1 sd cone: faint green lines (above) with a tiny label on the nearest one per side
+  for (const side of ['no', 'yes']){
+    const o = r.rows.filter(x => side === 'no' ? (x.K > spot && x.no_sd >= 1) : (x.K < spot && x.yes_sd >= 1))
+      .sort((a, b) => (side === 'no' ? a.no_sd - b.no_sd : a.yes_sd - b.yes_sd))[0];
+    if (!o || (safest && safest.K === o.K) || (typedK != null && typedK === o.K)) continue;
+    const y0 = Y(o.K); if (y0 < Tp + 4 || y0 > Tp + ph - 2) continue;
+    let ty = y0 - 3; for (const u of usedY) if (Math.abs(ty - u) < 10) ty = u + 11; usedY.push(ty);
+    g += '<text class="mcOutT" x="' + (W - R - 3) + '" y="' + ty.toFixed(1) + '" text-anchor="end">' + side.toUpperCase() + ' outside cone ' + Math.round(o.K + 0.01).toLocaleString('en-US') + ' · ' + (side === 'no' ? o.no_sd : o.yes_sd).toFixed(1) + 'sd</text>';
+  }
+  // 60 s settle: running average of the live price once the window starts (page samples, ~every 8 s)
+  if (nowM >= 59 && spot){
+    if (settleAcc.hour !== H.hourStart) settleAcc = {hour: H.hourStart, n: 0, sum: 0, lastT: 0};
+    if (nowSec - settleAcc.lastT >= 2){ settleAcc.sum += spot; settleAcc.n++; settleAcc.lastT = nowSec; }
+  }
+  const settleAvg = (settleAcc.hour === H.hourStart && settleAcc.n > 0) ? settleAcc.sum / settleAcc.n : null;
+  if (settleAvg != null){
+    g += '<line class="mcSettleAvg" x1="' + X(59).toFixed(1) + '" x2="' + X(60).toFixed(1) + '" y1="' + Y(settleAvg).toFixed(1) + '" y2="' + Y(settleAvg).toFixed(1) + '"/>';
+    g += '<text class="mcSettleAvgT" x="' + (X(59) - 2).toFixed(1) + '" y="' + (Y(settleAvg) + 3).toFixed(1) + '" text-anchor="end">avg ' + fmtP(settleAvg) + '</text>';
+  }
+  if (spot){
+    g += '<line class="mcNow" x1="' + X(nowM).toFixed(1) + '" x2="' + X(nowM).toFixed(1) + '" y1="' + Tp + '" y2="' + (Tp + ph) + '"/>';
+    g += '<circle class="mcDot" cx="' + X(nowM).toFixed(1) + '" cy="' + Y(spot).toFixed(1) + '" r="3"/>';
+  }
+  // x ticks
+  for (const m of [0, 15, 30, 45, 60]){
+    g += '<text class="mcX" x="' + X(m).toFixed(1) + '" y="' + (Hh - 3) + '" text-anchor="' + (m === 0 ? 'start' : (m === 60 ? 'end' : 'middle')) + '">:' + String(m).padStart(2, '0') + '</text>';
+  }
+  // hover / touch crosshair (state survives the 1 s redraw)
+  const model = {W, Hh, L, R, Tp, ph, pw, hi, lo, hourStart: H.hourStart, nowM, spot, cdl, rows: r.rows, oneSd: r.one_sd_usd, coneUnit: (spot && sdUsed > 0) ? spot * sdUsed : 0};
+  window.__mcModel = model;
+  const cross = mcCrossParts(model, mcHover);
+  g += '<g id="mcCross" class="mcCrossG">' + cross.svg + '</g>';
+  const svg = (H.open && cdl.length >= 1)
+    ? '<svg class="mcSvg" id="mcSvg" viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="BTC 1-minute candles this hour with volume, strikes and a 1 sd cone">' + g + '</svg>'
+    : '<div class="small mut mcWait">waiting for this hour\'s candles…</div>';
+  // ---- chips ----
+  const chip = (lab, val, cls) => '<div class="mcChip' + (cls ? ' ' + cls : '') + '"><span class="mcLab">' + lab + '</span><b>' + val + '</b></div>';
+  let chips = '';
+  if (H.open && H.net_usd != null){
+    const pct = (H.net_pct > 0 ? '+' : (H.net_pct < 0 ? '−' : '')) + Math.abs(H.net_pct).toFixed(2) + '%';
+    chips += chip('since hour open', miniSgn(H.net_usd, 0) + ' · ' + pct, H.net_usd > 0 ? 'up' : (H.net_usd < 0 ? 'dn' : ''));
+  } else chips += chip('since hour open', '—');
+  chips += chip('hour high / low', hl ? miniUsd(hl.hi) + ' / ' + miniUsd(hl.lo) : '—');
+  // momentum + relation to safest pick
+  let hint = '';
+  if (mom == null) chips += chip('5-min momentum', '—');
+  else {
+    const arrow = mom > 0.5 ? '▲' : (mom < -0.5 ? '▼' : '▶');
+    let rel = '';
+    if (safest && Math.abs(mom) > 0.5){
+      const toward = (safest.K - spot) * mom > 0;   // moving in the direction of the strike
+      rel = toward ? ' · toward safest' : ' · away from safest';
+      const dist = Math.abs(safest.K - spot);
+      const kTxt = '$' + safest.K.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ' + safest.side.toUpperCase();
+      if (toward){
+        const tMin = dist / Math.abs(mom);
+        hint = 'Drifting toward the safest pick ' + kTxt + ' at ' + miniUsd(mom, 0) + '/min, about ' + (tMin >= 60 ? '60+' : Math.round(tMin)) + ' min to reach that strike at this pace (' + bpMin(minsLeft) + ' left).';
+      } else {
+        hint = 'Drifting away from the safest pick ' + kTxt + ' at ' + miniUsd(mom, 0) + '/min. Good for that cushion.';
+      }
+    } else if (safest) hint = 'Mostly flat over the last 5 min: not drifting toward or away from the safest pick.';
+    chips += chip('5-min momentum', arrow + ' ' + miniSgn(mom, 0) + '/min' + rel, mom > 0.5 ? 'up' : (mom < -0.5 ? 'dn' : ''));
+  }
+  chips += chip('speed (1 sd per min)', speed ? 'Now ±' + miniUsd(speed) + '/min' + (label ? ' · ' + label : '') : '—', label ? 'sp-' + label : '');
+  const daily = miniDaily(nowSec);
+  if (daily){
+    const ratio = speed ? speed / daily.avg : null;
+    chips += chip('24h avg 1-min move', '±' + miniUsd(daily.avg) + '/min' + (ratio ? ' · now ' + ratio.toFixed(1) + '× ' + (ratio >= 1 ? 'normal' : 'normal') : ''));
+    chips += chip('24h biggest 1-min move', miniUsd(daily.max));
+  } else { chips += chip('24h avg 1-min move', '—'); }
+  chips += chip('time left', bpMin(minsLeft));
+  chips += chip('60s settle', settleAvg != null ? 'avg so far ' + fmtP(settleAvg) + ' (' + settleAcc.n + ' samples)' : (minsLeft > 1 ? 'starts in ' + bpMin(minsLeft - 1) : 'starting…'));
+  return '<details class="miniChart"' + (miniOpen ? ' open' : '') + ' ontoggle="miniToggle(this)">'
+    + '<summary><span class="mcTitle">📈 This hour</span> <span class="mcSpot">' + '▲ spot $' + spot.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</span>'
+    + '<span class="mcSum small mut">' + (H.open && H.net_usd != null ? miniSgn(H.net_usd, 0) + ' since open' : '') + '</span></summary>'
+    + '<div class="mcBody"><div class="mcReadout" id="mcReadout">' + cross.html + '</div><div class="mcChart">' + svg + '</div>'
+    + (spot && coneEnd > 0 ? '<div class="mcLikely">Likely close: $' + Math.round(spot - coneEnd).toLocaleString('en-US') + '–$' + Math.round(spot + coneEnd).toLocaleString('en-US') + ' (68%), almost surely $' + Math.round(spot - 2 * coneEnd).toLocaleString('en-US') + '–$' + Math.round(spot + 2 * coneEnd).toLocaleString('en-US') + ' (95%)</div>' : '')
+    + '<div class="mcChips">' + chips + '</div>'
+    + (hint ? '<div class="mcHint">' + hint + '</div>' : '')
+    + '<div class="mcFoot small mut">Candles = 1-min OHLC (green up, red down) with volume bars below · amber thin line = 5-min EMA · dashed = hour open, green/red dashed = hour high/low · thin purple lines = strikes (gold = best pick, cyan = checked strike) · shaded cone = ±1 sd (68%) and fainter band = ±2 sd (95%) to the close, using max(15m, 1h) sd · amber strip at the right = the final 60 s settle window (the avg is built from the price samples this page collects, so it only approximates the Kalshi BRTI average).</div></div></details>';
+}
+function miniToggle(el){
+  miniOpen = el.open;
+  try { localStorage.setItem('miniChartOpen', miniOpen ? '1' : '0'); } catch (e) {}
+}
+
+// ---- check any strike ----
+let asLast = '';
+try { asLast = localStorage.getItem('anyStrikeVal') || ''; } catch (e) {}
+function asSnap(v){ const n = parseFloat(String(v).replace(/[^0-9.]/g, '')); if (!(n > 0)) return null; return Math.round(n / 100) * 100 - 0.01; }
+function renderAnyStrike(){
+  const out = $('asOut'); if (!out) return;
+  const K = asSnap(asLast);
+  if (K == null){ out.innerHTML = '<span class="mut">Type a strike like 48700 to see its YES/NO room, fair ¢, safe streak and shine tier.</span>'; return; }
+  const now = Date.now() / 1000;
+  const r = sdRoom(candles, spot, now);
+  if (r.stale || r.one_sd_usd == null){ out.innerHTML = '<span class="mut">Strike $' + K.toLocaleString('en-US', {minimumFractionDigits: 2}) + ': waiting for fresh data…</span>'; return; }
+  const yesUsd = spot - K, noUsd = K - spot;
+  const row = {K, yes_sd: yesUsd / r.one_sd_usd, no_sd: noUsd / r.one_sd_usd};
+  const streaks = safeStreaks({rows: [row]}, now);
+  const bp = window.__lastBp;
+  let h = '<div class="small mut" style="margin-bottom:4px">Strike <b style="color:var(--fg)">$' + K.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</b> · ' + usdSigned(K - spot) + ' from spot · 1 sd ±$' + Math.round(r.one_sd_usd).toLocaleString('en-US') + '</div><div class="asGrid">';
+  for (const side of ['yes', 'no']){
+    const room = side === 'yes' ? row.yes_sd : row.no_sd;
+    const fair = kpFairC(room);
+    const v = streaks.get(K + '|' + side) || {mins: 0};
+    const shinyRule = room >= STREAK_ROOM || fair >= STREAK_FAIR;
+    const tier = streakTier(v.mins);
+    h += '<div class="asSide st-' + tier.key + '"><div class="h">' + side.toUpperCase() + '</div>'
+      + '<div class="l ' + sdBand(room) + '" style="display:inline-block;padding:1px 5px;border-radius:6px">' + sdTxt(room) + ' sd room</div>'
+      + '<div class="l">fair ' + (fair == null ? '—' : fair + '¢') + '</div>'
+      + '<div class="l">' + (v.mins > 0 ? '<span class="streakChip">🔥 ' + streakTxt(v) + '</span> ' : '') + (shinyRule ? '<span class="tierTag">' + tier.label + '</span>' : '<span class="mut">not shiny (needs ≥ 2 sd or ≥ 95% fair)</span>') + '</div></div>';
+  }
+  out.innerHTML = h + '</div>';
+}
+(function(){
+  const inp = $('asInput'); if (!inp) return;
+  inp.value = asLast;
+  inp.addEventListener('input', () => { asLast = inp.value; try { localStorage.setItem('anyStrikeVal', asLast); } catch (e) {} renderAnyStrike(); });
+})();
+// ---- end mini hourly chart panel ----
+// ---- Best pick (safest + best value) ----
+// Candidates = every strike row x side (YES / NO), fair = same model as the table: normal curve of the room in sd, clamped 1-99c.
+// Safest pick: the candidate with the highest fair. Near-certain picks (fair > 97%) only pay pennies, so they are skipped UNLESS
+//   the Kalshi ask is BELOW fair (an "underpriced safe bet", e.g. fair 99%, ask 92c): those count as top picks. When prices are
+//   unavailable, or the ask is at/above fair, near-certain picks are not the headline (they still get the shiny box in the table).
+// Best value (prices available): biggest edge = fair - ask, among candidates with fair >= 80%.
+const BP_NEAR_CERTAIN = 97, BP_STRONG_FAIR = 95, BP_STRONG_SD = 2, BP_VALUE_MIN_FAIR = 80;
+function bpCandidates(r, haveQ){
+  const out = [];
+  for (const x of r.rows){
+    const qq = haveQ ? sdQuoteFor(r.event, x.K) : null;
+    for (const side of ['yes', 'no']){
+      const room = side === 'yes' ? x.yes_sd : x.no_sd;
+      const fair = kpFairC(room);
+      if (fair == null) continue;
+      const ask = qq ? (side === 'yes' ? qq.yes : qq.no) : null;
+      const askC = (ask != null && ask > 0) ? Math.round(ask * 100) : null;
+      out.push({K: x.K, side, room, fair, askC, edge: askC == null ? null : fair - askC});
+    }
+  }
+  return out;
+}
+const bpK = K => '$' + K.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const bpSide = c => c.side.toUpperCase();
+const bpSd = v => (v == null || !isFinite(v)) ? '—' : v.toFixed(2) + ' sd';
+const bpEdge = e => (e > 0 ? '+' : (e < 0 ? '−' : '')) + Math.abs(e) + '¢';
+const bpMin = m => { const ml = Math.max(0, m); const mm = Math.floor(ml), ss = Math.floor((ml - mm) * 60); return mm + ':' + String(ss).padStart(2, '0'); };
+function bpCompute(r, haveQ){
+  const cands = bpCandidates(r, haveQ);
+  let safest = null, underpricedSafe = false, skippedTop = null, value = null;
+  const byFair = cands.slice().sort((a, b) => b.fair - a.fair || b.room - a.room);
+  for (const c of byFair){
+    if (c.fair > BP_NEAR_CERTAIN){
+      if (haveQ && c.edge != null && c.edge > 0){ safest = c; underpricedSafe = true; break; }
+      if (!skippedTop) skippedTop = c;
+      continue;
+    }
+    safest = c; break;
+  }
+  if (haveQ){
+    for (const c of cands){
+      if (c.edge == null || c.fair < BP_VALUE_MIN_FAIR) continue;
+      if (!value || c.edge > value.edge || (c.edge === value.edge && c.fair > value.fair)) value = c;
+    }
+  }
+  const shiny = new Set();
+  for (const c of cands) if (c.room >= BP_STRONG_SD || c.fair >= BP_STRONG_FAIR) shiny.add(c.K + '|' + c.side);
+  if (safest) shiny.add(safest.K + '|' + safest.side);
+  return {safest, underpricedSafe, skippedTop, value, shiny, cands};
+}
+function bpRender(r, haveQ){
+  const bp = bpCompute(r, haveQ);
+  const streaks = safeStreaks(r, Date.now() / 1000);
+  bp.streaks = streaks;
+  // longest current safe streak (only sides that are safe right now and shiny)
+  let longest = null;
+  for (const [id, v] of streaks) if (v.mins > 0 && bp.shiny.has(id) && (!longest || v.mins > longest.mins)) longest = {id, mins: v.mins, capped: v.capped};
+  bp.longest = longest;
+  const sInfo = id => streaks.get(id) || {mins: 0, capped: false};
+  const safeId = bp.safest ? bp.safest.K + '|' + bp.safest.side : null;
+  const T = streakTier(safeId ? sInfo(safeId).mins : 0);
+  bp.tier = T;
+  const ml = bpMin(r.mins_left);
+  let safe;
+  if (!bp.safest){
+    safe = '<div class="bpMain mut">none</div><div class="bpNote">Only near-certain picks (above 97% fair) are on the table' + (haveQ ? ', and none of them is priced below fair' : ', and no prices to check them against') + '. They are the shiny ones in the table.</div>';
+  } else {
+    const c = bp.safest;
+    safe = '<div class="bpMain">' + bpSide(c) + ' ' + bpK(c.K) + (bp.underpricedSafe ? ' <span class="bpTag s">UNDERPRICED SAFE BET</span>' : '') + '</div>'
+      + '<div class="bpSub">fair ' + c.fair + '% · ' + bpSd(c.room) + ' room · ' + ml + ' left' + (c.askC != null ? ' · ask ' + c.askC + '¢ (' + bpEdge(c.edge) + ')' : '') + '</div>';
+    if (bp.underpricedSafe) safe += '<div class="bpNote">Very safe (above 97% fair) and Kalshi sells it below fair, so it still counts as a top pick.</div>';
+    else if (bp.skippedTop) safe += '<div class="bpNote">Skipped ' + bpSide(bp.skippedTop) + ' ' + bpK(bp.skippedTop.K) + ' (fair ' + bp.skippedTop.fair + '%): above 97% it pays only pennies' + (haveQ ? ' and the ask is not below fair' : ', and no prices to check') + '. It stays shiny in the table.</div>';
+  }
+  let val;
+  if (!haveQ) val = '<div class="bpMain" style="font-size:16px">prices unavailable, compare fair ¢ on Kalshi</div>';
+  else if (!bp.value) val = '<div class="bpMain mut">none</div><div class="bpNote">No priced pick has fair ≥ 80% right now.</div>';
+  else {
+    const c = bp.value;
+    const tier = c.edge >= 10 ? ' <span class="bpTag v">STEAL</span>' : (c.edge >= 5 ? ' <span class="bpTag v">VALUE</span>' : '');
+    val = '<div class="bpMain">' + bpSide(c) + ' ' + bpK(c.K) + tier + '</div>'
+      + '<div class="bpSub">ask ' + c.askC + '¢ · fair ' + c.fair + '¢ · edge ' + bpEdge(c.edge) + ' · ' + bpSd(c.room) + '</div>'
+      + (c.edge <= 0 ? '<div class="bpNote">Even the best one costs at least fair: nothing is underpriced right now.</div>' : '');
+  }
+  $('bestPick').innerHTML = '<div class="bpHead">Best pick</div><div class="bpGrid">'
+    + '<div class="bpCard safe st-' + T.key + '"><div class="bpLab">✨ Safest pick <span class="tierTag">' + T.label + '</span></div>'
+    + safe
+    + (safeId && sInfo(safeId).mins > 0 ? '<div class="bpStreak"><span class="streakChip">🔥 ' + streakTxt(sInfo(safeId)) + ' safe streak</span>' + (longest && longest.id === safeId ? ' <span class="longestTag">LONGEST SAFE</span>' : '') + '</div>' : '')
+    + (longest && longest.id !== safeId ? '<div class="bpStreak bpLong"><span class="longestTag">LONGEST SAFE</span> ' + streakIdTxt(longest.id) + ' · 🔥 ' + streakTxt(longest) + ' <span class="small mut">(another row)</span></div>' : '') + '</div>'
+    + '<div class="bpCard val"><div class="bpLab">Best value</div>' + val + '</div></div>'
+    + '<div class="bpHelp">Safest = highest chance to win from the sd room and time left. Best value = the cheapest price compared with that chance (fair − ask). Model odds, not a guarantee.</div>';
+  return bp;
+}
+// ---- Outside the cone panel: NO above the +1 sd edge, YES below the -1 sd edge (cone from the time left, max(sd15, sd60)) ----
+// ---- Recent hours: open and approx settle of the last 12 hourly closes (PT), newest first ----
+// settle ≈ close of the last 1-min Coinbase candle of the hour (the :59 minute), a stand-in for the 60-s BRTI average.
+// 1 sd for an hour = the hour's open x max(sd15, sd60) of the data available at the hour's start (the candles before it) x √60.
+let rhCache = {key: '', rows: null};
+const rhLab = sec => { const p = new Intl.DateTimeFormat('en-US', {timeZone: 'America/Los_Angeles', hour: 'numeric', hour12: true}).formatToParts(new Date(sec * 1000));
+  let h = '', ap = ''; for (const x of p){ if (x.type === 'hour') h = x.value; if (x.type === 'dayPeriod') ap = x.value.toUpperCase(); } return h + ' ' + ap; };
+function recentHoursData(now){
+  const cur = Math.floor(now / 3600) * 3600;
+  const key = cur + '|' + Math.floor(now / 60);
+  if (rhCache.key === key) return rhCache;
+  const closes = new Map(); for (const [t, c] of candles) if (c.length >= 5 && c[4] > 0) closes.set(t, c[4]);
+  const rows = [];
+  for (let i = 1; i <= 12; i++){
+    const st = cur - i * 3600, cl = st + 3600;
+    const oc = candles.get(st), open = (oc && oc.length >= 5 && oc[3] > 0) ? oc[3] : null;
+    let settle = null; for (let k = 1; k <= 3 && settle == null; k++){ const c = candles.get(cl - 60 * k); if (c && c.length >= 5 && c[4] > 0) settle = c[4]; }
+    let hi = null, lo = null;
+    for (let t = st; t < cl; t += 60){ const c = candles.get(t); if (!c || c.length < 3 || !(c[2] > 0)) continue; hi = hi == null ? c[2] : Math.max(hi, c[2]); lo = lo == null ? c[1] : Math.min(lo, c[1]); }
+    const sdU = open ? sdAt(closes, st - 60) : null;
+    const oneSd = (sdU && open) ? open * sdU * Math.sqrt(60) : null;
+    const move = (open && settle) ? settle - open : null;
+    rows.push({close: cl, open, settle, hi, lo, move, oneSd, sdMove: (move != null && oneSd) ? move / oneSd : null});
+  }
+  const oc = candles.get(cur);
+  rhCache = {key, rows, curHour: cur, curOpen: (oc && oc.length >= 5 && oc[3] > 0) ? oc[3] : null};
+  return rhCache;
+}
+// playbook log line under an hour: what it said at the window open, and how it turned out vs the approx settle (NO wins below the strike, YES at or above it)
+function rhPbText(e, r){
+  let res = '';
+  if (e.K != null && r.settle != null){
+    const win = e.side === 'no' ? r.settle < e.K : r.settle >= e.K;
+    if (!e.res){ const L = pbLogLoad(), k = r.close - 3600; if (L[k]){ L[k].res = {settle: Math.round(r.settle), win}; pbLogSave(L); } }
+    const lab = e.status === 'buy' ? (win ? 'WON' : 'LOST') : (win ? 'would have won' : 'would have lost');
+    res = ' → <b class="' + (win ? 'up' : 'dn') + '">' + lab + '</b> (≈ settle ' + usdTxt(r.settle) + ')';
+  } else if (e.K != null) res = ' → pending';
+  return '<span class="rhPbTag">PLAYBOOK</span> ' + pbLogLine(e).replace(/\.$/, '') + res;
+}
+const usdTxt = v => v == null ? '—' : '$' + Math.round(v).toLocaleString('en-US');
+function renderRecentHours(now){
+  const el = $('recentHours'); if (!el) return;
+  const D = recentHoursData(now), usd = v => v == null ? '—' : '$' + Math.round(v).toLocaleString('en-US');
+  const sgn = v => (v > 0 ? '+' : (v < 0 ? '−' : '')) + '$' + Math.abs(Math.round(v)).toLocaleString('en-US');
+  const cls = v => v == null || Math.round(v) === 0 ? '' : (v > 0 ? 'up' : 'dn');
+  const sp = v => (v > 0 ? '+' : (v < 0 ? '−' : '')) + Math.abs(v).toFixed(2);
+  let body = '';
+  for (const r of D.rows){
+    const lg = pbLogLoad()[r.close - 3600];
+    body += '<tr><td class="rhH">' + rhLab(r.close) + '</td><td>' + usd(r.open) + '</td><td class="rhS">' + usd(r.settle) + '</td>'
+      + '<td class="rhM ' + cls(r.move) + '">' + (r.move == null ? '—' : sgn(r.move)) + '</td>'
+      + '<td class="rhHL">' + usd(r.hi) + '<small>/ ' + usd(r.lo) + '</small></td>'
+      + '<td class="rhSd ' + cls(r.sdMove) + '">' + (r.sdMove == null ? '—' : sp(r.sdMove)) + '</td></tr>';
+    if (lg) body += '<tr class="rhPbRow"><td colspan="6">' + rhPbText(lg, r) + '</td></tr>';
+  }
+  const ok = D.rows.filter(r => r.move != null);
+  const avg = ok.length ? ok.reduce((a, r) => a + Math.abs(r.move), 0) / ok.length : null;
+  const withSd = D.rows.filter(r => r.sdMove != null), over = withSd.filter(r => Math.abs(r.sdMove) > 1).length;
+  const exp = (100 * (1 - 0.6826894921370859)) * withSd.length / 100;
+  const sum = ok.length
+    ? 'avg hourly move $' + Math.round(avg).toLocaleString('en-US') + ' · moved >1 sd in ' + over + ' of ' + withSd.length + ' hours (expected ~' + Math.round(exp) + ')'
+    : 'waiting for hourly candle history…';
+  const start = D.curOpen ? ' · this hour (' + rhLab(D.curHour) + ' start) opened at ' + usd(D.curOpen) : '';
+  el.innerHTML = '<div class="rhHead"><span class="rhTitle">Recent hours</span><span class="rhSub">last ' + D.rows.length + ' hourly closes, PT · newest first' + start + '</span></div>'
+    + '<div class="rhSum">' + sum + '</div>'
+    + '<table class="rhTbl"><tr><th>Hour (PT close)</th><th>Open</th><th>≈ settle</th><th>Move</th><th>High<small>/ low</small></th><th>sd</th></tr>' + body + '</table>'
+    + '<div class="rhNote">≈ settle = close of the last 1-min Coinbase candle of the hour, a stand-in for Kalshi\'s 60-s BRTI average, so it can differ by a few dollars. sd = move ÷ the 1 sd the meter would have predicted at the hour\'s start (max(sd15, sd60) from the candles before it × √60).</div>';
+}
+// ---- end Recent hours ----
+// ---- PLAYBOOK: buy in the last 10-to-8 minutes; strike outside the cone (>= 1.2 sd, >= 2 sd ideal); ask below the cautious fair;
+// price not drifting toward the strike; the hour's high/low has not touched the strike. Cautious fair = phi(room), room measured with
+// max(sd15, sd60) x sqrt(minutes left), exactly as the rest of the meter. Display only: this page never places an order. ----
+const PB_OPEN_MIN = 10, PB_CLOSE_MIN = 8, PB_TIGHT = 1.2, PB_IDEAL = 2;
+function pbWindow(minsLeft){
+  if (minsLeft > PB_OPEN_MIN) return {state: 'before', secs: (minsLeft - PB_OPEN_MIN) * 60};
+  if (minsLeft >= PB_CLOSE_MIN) return {state: 'open', secs: (minsLeft - PB_CLOSE_MIN) * 60};
+  return {state: 'late', secs: 0};
+}
+const PB_CHECKS = ['WINDOW', 'ROOM', 'ASK &lt; FAIR', 'DRIFT', 'HI/LO'];
+function pbCompute(r, haveQ, now){
+  const win = pbWindow(r.mins_left);
+  const H = hourSeries(candles, spot, now), hl = miniHourHL(H);
+  const mom = miniMomentum(now), momOk = mom != null && Math.abs(mom) > 0.5;
+  const rows = [];
+  for (const x of r.rows){
+    const side = x.K > spot ? 'no' : 'yes';
+    const room = side === 'no' ? x.no_sd : x.yes_sd;
+    if (!(room > 0)) continue;
+    const fair = kpFairC(room);
+    const qq = haveQ ? sdQuoteFor(r.event, x.K) : null;
+    const ask = qq ? (side === 'no' ? qq.no : qq.yes) : null;
+    const askC = (ask != null && ask > 0) ? Math.round(ask * 100) : null;
+    const edge = askC == null ? null : fair - askC;
+    const toward = momOk && (x.K - spot) * mom > 0;
+    const c = [
+      win.state === 'open' ? 1 : 0,
+      room >= PB_TIGHT ? 1 : 0,
+      askC == null ? null : (edge > 0 ? 1 : 0),
+      mom == null ? null : (toward ? 0 : 1),
+      hl ? (side === 'no' ? (hl.hi < x.K ? 1 : 0) : (hl.lo > x.K ? 1 : 0)) : null
+    ];
+    const pass = c.filter(v => v === 1).length;
+    rows.push({K: x.K, side, room, fair, askC, edge, c, pass, all: pass === 5, quality: room >= PB_IDEAL ? 'ideal' : (room >= PB_TIGHT ? 'tight' : 'inside'),
+      score: pass + (c[2] === null ? 0.5 : 0), id: x.K + '|' + side});
+  }
+  rows.sort((a, b) => (b.all - a.all) || (b.score - a.score) || ((b.edge != null) - (a.edge != null)) || ((b.edge || 0) - (a.edge || 0)) || (Math.abs(a.room - PB_IDEAL) - Math.abs(b.room - PB_IDEAL)));
+  const top = rows[0] || null;
+  const cand = top && !top.all && top.c[0] === 1 && top.c[1] === 1 && top.c[2] === null && top.c[3] !== 0 && top.c[4] !== 0;
+  const status = top && top.all ? 'buy' : (cand ? 'cand' : 'none');
+  const by = new Map(); rows.forEach((x, i) => { x.rank = i + 1; by.set(x.id, x); });
+  return {win, rows, top, status, buy: status === 'buy' ? top : null, mom, momOk, hl, by, hour: r.close - 3600, ml: r.mins_left};
+}
+// ---- playbook log (localStorage only): what the playbook said when the window opened; the result is filled after settle ----
+const PB_LOG_KEY = 'pbLog';
+function pbLogLoad(){ try { return JSON.parse(localStorage.getItem(PB_LOG_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function pbLogSave(L){
+  try {
+    const ks = Object.keys(L).sort((a, b) => b - a).slice(0, 72), o = {}; for (const k of ks) o[k] = L[k];
+    localStorage.setItem(PB_LOG_KEY, JSON.stringify(o));
+  } catch (e) {}
+}
+function pbLogRecord(pb, now){
+  if (pb.win.state !== 'open') return;
+  const L = pbLogLoad();
+  if (L[pb.hour]) return;
+  const t = pb.top;
+  L[pb.hour] = {t: Math.round(now), ml: Math.round(pb.ml * 100) / 100, status: pb.status,
+    K: t ? t.K : null, side: t ? t.side : null, room: t ? Math.round(t.room * 100) / 100 : null, fair: t ? t.fair : null, askC: t ? t.askC : null, c: t ? t.c : null};
+  pbLogSave(L);
+}
+function pbChipHtml(v, lab, extra){
+  const k = v === 1 ? 'ok' : (v === 0 ? 'no' : 'unk');
+  return '<i class="pbChip ' + k + '">' + (v === 1 ? '✓' : (v === 0 ? '✗' : '?')) + ' ' + lab + (extra ? ' ' + extra : '') + '</i>';
+}
+function pbRowHtml(x, buy){
+  const edge = x.edge == null ? 'ask unknown' : 'edge ' + (x.edge > 0 ? '+' : (x.edge < 0 ? '−' : '')) + Math.abs(x.edge) + '¢';
+  return '<div class="pbRow' + (buy ? ' buy' : '') + '"><div class="pbMain"><span class="pbRank">#' + x.rank + '</span> <b>' + bpSide(x) + ' ' + bpK(x.K) + '</b>'
+    + '<span>' + x.room.toFixed(2) + ' sd · ' + x.quality + '</span></div>'
+    + '<div class="pbPx">cautious fair ' + x.fair + '¢ vs ' + (x.askC == null ? 'ask ?' : 'ask ' + x.askC + '¢') + ' · ' + edge + '</div>'
+    + '<div class="pbChips">' + pbChipHtml(x.c[0], 'WINDOW') + pbChipHtml(x.c[1], 'ROOM', x.room.toFixed(1)) + pbChipHtml(x.c[2], 'ASK&lt;FAIR') + pbChipHtml(x.c[3], 'DRIFT') + pbChipHtml(x.c[4], 'HI/LO') + '</div></div>';
+}
+function pbLogLine(e){
+  if (!e) return '';
+  const at = bpMin(e.ml) + ' left';
+  if (e.status === 'none' && e.K == null) return 'at window open (' + at + '): no clean buy, wait.';
+  const k = bpSide(e) + ' ' + bpK(e.K), px = 'fair ' + e.fair + '¢ · ask ' + (e.askC == null ? '?' : e.askC + '¢');
+  const n = (e.c || []).filter(v => v === 1).length + '/5';
+  return 'at window open (' + at + '): ' + (e.status === 'buy' ? 'PLAYBOOK BUY ' : (e.status === 'cand' ? 'candidate ' : 'no clean buy, wait (best was ')) + k + ' · ' + px + ' · ' + n + ' checks' + (e.status === 'none' ? ')' : '') + '.';
+}
+function renderPlaybook(pb, r, now){
+  const el = $('playbook'); if (!el) return;
+  pbLogRecord(pb, now);
+  const w = pb.win;
+  const pill = w.state === 'before' ? '<span class="pbWin">window opens in ' + bpMin(w.secs / 60) + '</span>'
+    : (w.state === 'open' ? '<span class="pbWin open"><span class="ocLamp"></span>BUY WINDOW (10–8 min) · ' + bpMin(w.secs / 60) + ' left in it</span>' : '<span class="pbWin late">late: window closed at 8 min left</span>');
+  let hero;
+  if (pb.status === 'buy'){
+    const t = pb.top;
+    hero = '<div class="pbHero buy"><div class="pbHeroLab">PLAYBOOK BUY</div><div class="pbHeroMain">' + bpSide(t) + ' ' + bpK(t.K) + '</div>'
+      + '<div class="pbHeroSub">' + t.room.toFixed(2) + ' sd room (' + t.quality + ') · cautious fair ' + t.fair + '¢ vs ask ' + t.askC + '¢ · edge +' + t.edge + '¢ · all 5 checks pass</div></div>';
+  } else if (pb.status === 'cand'){
+    const t = pb.top;
+    hero = '<div class="pbHero cand"><div class="pbHeroLab">PLAYBOOK CANDIDATE (no price here)</div><div class="pbHeroMain">' + bpSide(t) + ' ' + bpK(t.K) + '</div>'
+      + '<div class="pbHeroSub">4 of 4 strike checks pass. Buy only if the Kalshi ask is below ' + t.fair + '¢ (cautious fair). Prices are unavailable on this local file.</div></div>';
+  } else {
+    const t = pb.top;
+    let why = '';
+    if (t){
+      const fails = []; t.c.forEach((v, i) => { if (v === 0) fails.push(PB_CHECKS[i]); });
+      why = 'Best setup now: ' + bpSide(t) + ' ' + bpK(t.K) + ' (' + t.pass + '/5' + (fails.length ? ', fails ' + fails.join(' + ') : '') + ').';
+    }
+    hero = '<div class="pbHero none"><div class="pbHeroLab">PLAYBOOK</div><div class="pbHeroMain">no clean buy, wait</div><div class="pbHeroSub">' + why + (w.state === 'before' ? ' The window opens at 10 min left.' : '') + '</div></div>';
+  }
+  const top6 = pb.rows.slice(0, 6), rest = pb.rows.slice(6);
+  const list = top6.map((x, i) => pbRowHtml(x, pb.status === 'buy' && i === 0)).join('')
+    + (rest.length ? '<details class="pbMore"><summary>all ' + pb.rows.length + ' strikes</summary>' + rest.map(x => pbRowHtml(x, false)).join('') + '</details>' : '');
+  const L = pbLogLoad(), e = L[pb.hour];
+  const logTxt = e ? pbLogLine(e) : (w.state === 'before' ? 'will be recorded when the window opens.' : 'not recorded (this page was opened after the window opened).');
+  el.innerHTML = '<div class="pbHead"><span class="pbTitle">Playbook</span>' + pill + '</div>'
+    + '<div class="pbRule">NO above / YES below · last 10–8 min · room ≥ 1.2 sd (tight), ≥ 2 sd ideal · ask below cautious fair · 5-min drift not toward the strike · hour high/low has not touched it</div>'
+    + hero + '<div class="pbList">' + (list || '<div class="ocNone">waiting for strikes…</div>') + '</div>'
+    + '<div class="pbLog"><b>This hour\'s playbook log</b> (saved in this browser only): ' + logTxt + '</div>'
+    + '<div class="ocNote">Cautious fair = normal odds of the room, using max(sd15, sd60) × √(minutes left), same as the table. ? = no price or momentum data here. Model odds, not a guarantee. This page never places orders.</div>';
+}
+// ---- end PLAYBOOK ----
+function renderOutCone(r, haveQ, now){
+  const el = $('outCone'); if (!el) return;
+  const ml = r.mins_left, prime = ml <= 10;
+  const mom = miniMomentum(now), momOk = mom != null && Math.abs(mom) > 0.5;
+  const sd1 = r.one_sd_usd, up1 = spot + sd1, dn1 = spot - sd1;
+  const usd = v => '$' + Math.round(v).toLocaleString('en-US');
+  const timeTxt = prime
+    ? '<span class="ocTime prime"><span class="ocLamp"></span>PRIME WINDOW · ' + bpMin(ml) + ' left</span>'
+    : '<span class="ocTime"><span class="ocLamp"></span>cone still wide, wait · prime window in ' + bpMin(ml - 10) + '</span>';
+  const mk = side => {
+    const list = [];
+    for (const x of r.rows){
+      const room = side === 'no' ? x.no_sd : x.yes_sd;
+      if (!(side === 'no' ? x.K > spot : x.K < spot) || !(room >= 1)) continue;
+      const qq = haveQ ? sdQuoteFor(r.event, x.K) : null;
+      const ask = qq ? (side === 'no' ? qq.no : qq.yes) : null;
+      const askC = (ask != null && ask > 0) ? Math.round(ask * 100) : null;
+      const fair = kpFairC(room);
+      list.push({K: x.K, side, room, fair, askC, edge: askC == null ? null : fair - askC});
+    }
+    list.sort((a, b) => a.room - b.room);
+    const show = list.slice(0, 5);
+    for (const c of list.slice(5)) if (c.edge != null && c.edge >= 2) show.push(c);
+    return {list, show};
+  };
+  const cols = ['no', 'yes'].map(side => {
+    const {list, show} = mk(side);
+    let h = '<div class="ocCol"><div class="ocColH">' + (side === 'no' ? 'NO · strikes above +1 sd (' + usd(up1) + ')' : 'YES · strikes below −1 sd (' + usd(dn1) + ')') + '</div>';
+    if (!list.length) h += '<div class="ocNone">none on the ladder' + (side === 'no' ? ' above' : ' below') + ' the cone edge</div>';
+    for (const c of show){
+      const t2 = c.room >= 2;
+      const deal = c.edge != null && c.edge >= 2;
+      const toward = momOk && (c.K - spot) * mom > 0;
+      const eta = toward ? Math.abs(c.K - spot) / Math.abs(mom) : null;
+      h += '<div class="ocRow' + (t2 ? ' t2' : '') + (deal ? ' deal' : '') + '"><div class="ocMain">' + bpSide(c) + ' ' + bpK(c.K) + '<span>' + c.room.toFixed(2) + ' sd · fair ' + c.fair + '%</span></div><div class="ocTags">'
+        + '<i class="ocTag' + (t2 ? ' t2' : '') + '">' + (t2 ? 'outside 2 sd ≈97%' : 'outside 1 sd ≈84%') + '</i>'
+        + (deal ? '<i class="ocTag deal">DEAL · ask ' + c.askC + '¢ (' + bpEdge(c.edge) + ')</i>' : (c.askC != null ? '<i class="ocTag px">ask ' + c.askC + '¢</i>' : ''))
+        + (toward ? '<i class="ocTag warn">⚠ momentum toward · ~' + (eta >= 60 ? '60+' : Math.round(eta)) + ' min at pace</i>' : '')
+        + '</div></div>';
+    }
+    if (list.length > show.length) h += '<div class="ocNone">+' + (list.length - show.length) + ' further out (safer, pays less)</div>';
+    return h + '</div>';
+  });
+  let caution = '';
+  if (momOk){
+    const hits = mom > 0 ? 'NO strikes above' : 'YES strikes below';
+    caution = '<div class="ocCaution">⚠ 5-min momentum ' + miniSgn(mom, 0) + '/min is heading toward the ' + hits + ' the cone. Check the pace before buying.</div>';
+  }
+  el.innerHTML = '<div class="ocHead"><span class="ocTitle">Outside the cone</span>' + timeTxt + '</div>'
+    + '<div class="ocEdge">Cone to the close: ' + usd(dn1) + ' – ' + usd(up1) + ' (±' + usd(sd1) + ', ' + bpMin(ml) + ' left). Buy NO above it, YES below it.</div>'
+    + caution
+    + '<div class="ocCols">' + cols.join('') + '</div>'
+    + '<div class="ocNote">' + (haveQ ? 'DEAL = Kalshi ask at least 2¢ below fair.' : 'Prices unavailable on this local file (CORS blocks Kalshi), so compare the fair % with the Kalshi app: a DEAL is an ask at least 2¢ below fair.') + ' Model odds, not a guarantee. Outside 1 sd ≈84%, outside 2 sd ≈97%.</div>';
+}
+function bpHide(msg){ $('bestPick').innerHTML = '<div class="bpHead">Best pick</div><div class="small mut">' + msg + '</div>'; }
+// ---- end Best pick ----
+// ---- end Kalshi asks ----
+
+let gsPrevOn = null, gsAudio = null, gsChimeOn = false;
+try { gsChimeOn = localStorage.getItem('gsChime') === '1'; } catch (e) {}
+function gsChime(){
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!gsAudio) gsAudio = new AC();
+    if (gsAudio.state === 'suspended') gsAudio.resume();
+    const t0 = gsAudio.currentTime;
+    [[784, 0], [1047, 0.14]].forEach(([f, dt]) => {
+      const o = gsAudio.createOscillator(), g = gsAudio.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + dt);
+      g.gain.exponentialRampToValueAtTime(0.05, t0 + dt + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.5);
+      o.connect(g); g.connect(gsAudio.destination); o.start(t0 + dt); o.stop(t0 + dt + 0.55);
+    });
+  } catch (e) {}
+}
+function gsCushionTxt(b){
+  if (b.cushion_usd == null) return '';
+  const c = Math.round(b.cushion_usd), bot = 'bot ' + gsStrikeTxt(b.bot_K);
+  if (c === 0) return 'same strike as ' + bot;
+  if (c > 0) return '+$' + c.toLocaleString('en-US') + ' cushion vs ' + bot;
+  return '−$' + Math.abs(c).toLocaleString('en-US') + ' vs ' + bot + ' (past the bot\'s line)';
+}
+function renderGoodSetup(){
+  const now = Date.now() / 1000;
+  let r, qi;
+  if (window.GS_MOCK){ r = window.GS_MOCK.r; qi = gsQuotesInfo(r.event, now, window.GS_MOCK.Q); }
+  else { r = sdRoom(candles, spot, now); qi = gsQuotesInfo(r.event, now); }
+  const g = goodSetup(r, qi, now);
+  window.GS_LAST = g;
+  const on = g.state === 'green' || g.state === 'deep';
+  $('gsCard').className = 'card s-' + g.state;
+  $('gsLamp').className = 'gsLamp' + (g.state === 'off' ? '' : ' ' + g.state);
+  const T = $('gsTitle');
+  T.className = 'gsTitle ' + g.state;
+  T.innerHTML = g.state === 'deep' ? 'GOOD SETUP <span class="gsTag">★ DEEP</span>' : (g.state === 'green' ? 'GOOD SETUP' : (g.state === 'amber' ? 'AMBER' : 'NO GOOD SETUP'));
+  const b = g.best;
+  let best = '';
+  if (b && (on || g.state === 'amber')){
+    best = b.side.toUpperCase() + ' ' + gsStrikeTxt(b.K) + ' · ' + (b.cents == null || g.state === 'amber' ? 'ask ?' : b.cents + '¢')
+         + ' · ' + b.room_sd.toFixed(2) + ' sd room';
+    const cu = gsCushionTxt(b); if (cu) best += ' · ' + cu;
+  }
+  $('gsBest').textContent = best;
+  $('gsBest').style.display = best ? '' : 'none';
+    $('gsWhy').textContent = g.state === 'amber' ? g.reason.replace(/^AMBER: /, '') : (g.reason || '');
+  $('gsWhy').style.display = $('gsWhy').textContent ? '' : 'none';
+  const ln = g.lean;
+  $('gsLean').textContent = ln
+    ? 'Bot lean: ' + ln.side.toUpperCase() + ' ' + gsStrikeTxt(ln.strike != null ? ln.strike : ln.level) + (ln.source ? ' (' + ln.source + (ln.time_pt ? ', ' + ln.time_pt.slice(11, 16) + ' PT' : '') + ')' : '')
+      + (ln.side === 'no' ? ' · cushion side = NO above spot' : ' · cushion side = YES below spot')
+    : 'Bot lean: none known this hour';
+  $('gsChime').textContent = gsChimeOn ? 'Chime: on ♪' : 'Chime: off';
+  if (gsPrevOn === false && on && gsChimeOn) gsChime();
+  gsPrevOn = on;
+}
+// ---- end GOOD SETUP light ----
+
+function renderHourChart(){
+  const now = Date.now() / 1000;
+  let r, H, qi;
+  if (window.GS_MOCK && window.GS_MOCK.hour){ r = window.GS_MOCK.r; H = window.GS_MOCK.hour; qi = gsQuotesInfo(r.event, now, window.GS_MOCK.Q); }
+  else { r = sdRoom(candles, spot, now); H = hourSeries(candles, spot, now); qi = gsQuotesInfo(r.event, now); }
+  const svg = $('hourSvg');
+  const badge = $('hourBadge');
+  badge.textContent = ptHour12(H.hourStart) + '–' + ptHour12(H.hourStart + 3600) + ' PT';
+  if (!candles.size && !(window.GS_MOCK && window.GS_MOCK.hour)){ $('hourNet').textContent = '…'; svg.innerHTML = ''; return; }
+  svg.style.display = (r.stale || !H.open) ? 'none' : '';
+  if (r.stale){
+    $('hourNet').innerHTML = '<span class="sdStale" style="font-size:20px">DATA STALE</span>';
+    $('hourOpen').textContent = (r.reasons && r.reasons.length ? r.reasons[0] : '') + '. Chart hidden until the candle data is fresh.';
+    svg.innerHTML = ''; return;
+  }
+  if (!H.open){
+    $('hourNet').textContent = '—'; $('hourOpen').textContent = 'waiting for this hour\'s opening candle…'; svg.innerHTML = ''; return;
+  }
+  const netCls = H.net_usd > 0 ? 'up' : (H.net_usd < 0 ? 'dn' : '');
+  const sgnUsd = x => (x > 0 ? '+' : (x < 0 ? '−' : '')) + '$' + Math.abs(x).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const sgnPct = x => { const z = Math.abs(x) < 0.005; return (z ? '' : (x > 0 ? '+' : '−')) + (z ? 0 : Math.abs(x)).toFixed(2) + '%'; };
+  $('hourNet').innerHTML = '<span class="' + netCls + '">' + sgnUsd(H.net_usd) + ' · ' + sgnPct(H.net_pct) + '</span>';
+  const botK = (qi.lean && qi.lean.strike != null) ? qi.lean.strike : null;
+  const botUsd = botK != null ? botK - H.open : null;
+  $('hourOpen').textContent = 'Hour open $' + H.open.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})
+    + ' · now $' + H.pts[H.pts.length - 1].px.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})
+    + (botK != null ? ' · bot strike ' + gsStrikeTxt(botK) + ' (' + qi.lean.side.toUpperCase() + ') = ' + sgnUsd(botUsd) + ' vs open' : ' · no bot strike yet this hour');
+  // scales
+  const W = 360, Hh = 210, L = 46, R = 8, Tp = 14, B = 26;
+  const pw = W - L - R, ph = Hh - Tp - B;
+  let lo = 0, hi = 0;
+  for (const p of H.pts){ lo = Math.min(lo, p.usd); hi = Math.max(hi, p.usd); }
+  if (botUsd != null){ lo = Math.min(lo, botUsd); hi = Math.max(hi, botUsd); }
+  const pad = Math.max(10, (hi - lo) * 0.12); lo -= pad; hi += pad;
+  const X = m => L + pw * Math.max(0, Math.min(60, m)) / 60;
+  const Y = u => Tp + ph * (hi - u) / (hi - lo);
+  let g = '';
+  // :45-:55 window shading
+  g += '<rect class="hwin" x="' + X(45).toFixed(1) + '" y="' + Tp + '" width="' + (X(55) - X(45)).toFixed(1) + '" height="' + ph + '"/>';
+  g += '<text class="hwinT" x="' + ((X(45) + X(55)) / 2).toFixed(1) + '" y="' + (Tp - 3) + '" text-anchor="middle">:45–:55</text>';
+  // y grid: nice step
+  const span = hi - lo, raw = span / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(v => v >= raw) || 10 * mag;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step){
+    const y = Y(v).toFixed(1);
+    if (Math.abs(v) > 1e-9) g += '<line class="hgrid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/>';
+    g += '<text x="' + (L - 4) + '" y="' + (Y(v) + 3).toFixed(1) + '" text-anchor="end">' + (v > 0 ? '+' : (v < 0 ? '−' : '')) + '$' + Math.abs(Math.round(v)).toLocaleString('en-US') + '</text>';
+  }
+  // x ticks every 15 min
+  for (const m of [0, 15, 30, 45, 60]){
+    const x = X(m).toFixed(1);
+    g += '<text x="' + x + '" y="' + (Hh - B + 14) + '" text-anchor="' + (m === 0 ? 'start' : (m === 60 ? 'end' : 'middle')) + '">' + ptHour12(H.hourStart + m * 60).replace(':00', '') + '</text>';
+  }
+  // zero line
+  g += '<line class="hz" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '"/>';
+  // bot strike dashed line
+  if (botUsd != null){
+    const y = Y(botUsd);
+    g += '<line class="hbot" x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
+    const ty = (Math.abs(y - Y(0)) < 12) ? y - 4 - (botUsd >= 0 ? 8 : -8) : y - 4;
+    g += '<text class="hbotT" x="' + (W - R - 2) + '" y="' + ty.toFixed(1) + '" text-anchor="end">bot ' + qi.lean.side.toUpperCase() + ' ' + gsStrikeTxt(botK) + ' (' + sgnUsd(botUsd) + ')</text>';
+  }
+  // line + fill split at zero crossings: green above zero, red below
+  const P = H.pts;
+  const GREEN = '#2fbf71', RED = '#e5484d';
+  let fillPos = '', fillNeg = '', linePos = '', lineNeg = '';
+  const seg = [];
+  for (let i = 0; i < P.length; i++){
+    seg.push({m: P[i].m, u: P[i].usd});
+    if (i + 1 < P.length){
+      const a = P[i].usd, b = P[i + 1].usd;
+      if ((a > 0 && b < 0) || (a < 0 && b > 0)){ const f = a / (a - b); seg.push({m: P[i].m + f * (P[i + 1].m - P[i].m), u: 0, cross: true}); }
+    }
+  }
+  // build runs of same sign
+  let run = [];
+  const flush = () => {
+    if (run.length < 2){ run = []; return; }
+    const sign = run.find(p => p.u !== 0) ? (run.find(p => p.u !== 0).u > 0 ? 1 : -1) : 0;
+    const col = sign >= 0 ? GREEN : RED;
+    const d = run.map((p, i) => (i ? 'L' : 'M') + X(p.m).toFixed(1) + ' ' + Y(p.u).toFixed(1)).join(' ');
+    const area = 'M' + X(run[0].m).toFixed(1) + ' ' + Y(0).toFixed(1) + ' ' + run.map(p => 'L' + X(p.m).toFixed(1) + ' ' + Y(p.u).toFixed(1)).join(' ') + ' L' + X(run[run.length - 1].m).toFixed(1) + ' ' + Y(0).toFixed(1) + ' Z';
+    if (sign >= 0){ linePos += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>'; fillPos += '<path d="' + area + '" fill="' + col + '" fill-opacity="0.22"/>'; }
+    else { lineNeg += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>'; fillNeg += '<path d="' + area + '" fill="' + col + '" fill-opacity="0.22"/>'; }
+    run = [];
+  };
+  for (const p of seg){
+    run.push(p);
+    if (p.cross){ const c = p; flush(); run = [c]; }
+  }
+  flush();
+  g += fillPos + fillNeg + linePos + lineNeg;
+  // current point marker
+  const lp = P[P.length - 1];
+  if (lp) g += '<circle cx="' + X(lp.m).toFixed(1) + '" cy="' + Y(lp.usd).toFixed(1) + '" r="3.5" fill="' + (lp.usd >= 0 ? GREEN : RED) + '" stroke="var(--card)" stroke-width="1.5"/>';
+  svg.innerHTML = g;
+}
+
+function renderTrend(){
+  const now = Date.now() / 1000;
+  const G = $('trendGrid');
+  let r, rows;
+  if (window.GS_MOCK){ r = window.GS_MOCK.r; rows = window.GS_MOCK.trend || trendRows(candles, spot, now, r.sd1_60); }
+  else { r = sdRoom(candles, spot, now); rows = trendRows(candles, spot, now, r.sd1_60); }
+  if (!candles.size && !window.GS_MOCK){ G.innerHTML = '<div class="mut small">loading…</div>'; return; }
+  if (r.stale || !(r.sd1_60 > 0)){
+    G.innerHTML = '<div><span class="sdStale" style="font-size:18px">DATA STALE</span> <span class="small mut">' + (r.reasons && r.reasons.length ? r.reasons[0] : 'no 60-min sd') + '</span></div>';
+    G.style.gridTemplateColumns = '1fr';
+    $('avgMove').innerHTML = '<span class="mut">Avg move per minute:</span> <span class="mut">hidden (data stale)</span>';
+    return;
+  }
+  G.style.gridTemplateColumns = '';
+  const sgn = (x, d) => (x > 0 ? '+' : (x < 0 ? '−' : '')) + Math.abs(x).toFixed(d);
+  let h = '';
+  for (const t of rows){
+    h += '<div class="trendCell"><div class="h">' + t.minutes + ' min</div>'
+       + '<div class="a t-' + t.tone + '">' + (t.chg_usd == null ? '—' : t.arrow) + '</div>'
+       + '<div class="u t-' + t.tone + '">' + (t.chg_usd == null ? '—' : usdSigned(t.chg_usd)) + '</div>'
+       + '<div class="s">' + (t.sd == null ? '—' : sgn(t.sd, 2) + ' sd') + '</div></div>';
+  }
+  G.innerHTML = h;
+  const a15 = (window.GS_MOCK && window.GS_MOCK.avg) ? window.GS_MOCK.avg.m15 : avgAbsMove(candles, now, 15);
+  const a60 = (window.GS_MOCK && window.GS_MOCK.avg) ? window.GS_MOCK.avg.m60 : avgAbsMove(candles, now, 60);
+  const f = x => x == null ? '—' : '$' + Math.round(x).toLocaleString('en-US');
+  $('avgMove').innerHTML = '<span class="mut">Avg move per minute:</span> <b>≈ ' + f(a15) + '/min (15m)</b> · <b>' + f(a60) + '/min (1h)</b>';
+}
+
+function renderSd(){
+  const now = Date.now() / 1000;
+  const r = sdRoom(candles, spot, now);
+  const ml = Math.max(0, r.mins_left), mm = Math.floor(ml), ss = Math.floor((ml - mm) * 60);
+  const leftTxt = mm + ':' + String(ss).padStart(2, '0');
+  const inDeepWin = r.mins_left >= 5 && r.mins_left <= 13;
+  const W = $('sdWin');
+  W.textContent = inDeepWin ? 'DEEP12 time window (13–5 min)' : (r.mins_left > 13 ? 'before DEEP12 window (13–5 min)' : 'after DEEP12 window (< 5 min)');
+  W.className = 'badge' + (inDeepWin ? ' on' : ' off');
+  if (!candles.size && !r.spot){
+    $('sdOne').textContent = '…'; $('sdLeft').textContent = leftTxt; $('sd1m').textContent = '—';
+    $('sdStaleWhy').textContent = ''; $('sdTbl').innerHTML = '<tr><td class="mut">loading…</td></tr>'; return;
+  }
+  if (r.stale || r.one_sd_usd == null){
+    $('sdOne').innerHTML = '<span class="sdStale">DATA STALE</span>';
+    $('sdLeft').textContent = leftTxt;
+    $('sd1m').textContent = '—';
+    $('sdStaleWhy').textContent = (r.reasons.length ? r.reasons.join('; ') : 'no sd yet') + '. Not showing sd numbers until the candle data is fresh.';
+    $('sdTbl').innerHTML = '<tr><td class="mut">DATA STALE: strike table hidden</td></tr>';
+    bpHide('hidden while the data is stale');
+    return;
+  }
+  $('sdStaleWhy').textContent = '';
+  $('sdOne').textContent = '±$' + Math.round(r.one_sd_usd).toLocaleString('en-US');
+  $('sdLeft').textContent = leftTxt;
+  $('sd1m').innerHTML = sdCmpHtml(r);
+  const book = kpBook(r.event), haveQ = !!book;
+  const bp = bpRender(r, haveQ);
+  window.__lastBp = bp;
+  renderOutCone(r, haveQ, now);
+  const pb = pbCompute(r, haveQ, now); window.__lastPb = pb; renderPlaybook(pb, r, now);
+  renderRecentHours(now);
+  const same = (c, x, side) => !!c && c.K === x.K && c.side === side;
+  const cols = 5;   // the YES and NO price columns always stay; without an ask they show the model's fair price
+  let h = '<tr><th>Strike (≥)</th><th>YES room</th><th class="pth">' + (haveQ ? 'YES price' : 'YES fair') + '</th><th>NO room</th><th class="pth">' + (haveQ ? 'NO price' : 'NO fair') + '</th></tr>';
+  let spotDrawn = false;
+  const spotTxt = '▲ spot $' + spot.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const spotLine = '';   // the spot price now lives in the mini panel's header, directly under the strikes above spot
+  const miniLine = '<tr class="miniRow"><td colspan="' + cols + '">' + miniPanelHtml(r, bp, now) + '</td></tr>';
+  for (const x of r.rows){
+    if (!spotDrawn && x.K < spot){ h += spotLine + miniLine; spotDrawn = true; }
+    const qq = haveQ ? sdQuoteFor(r.event, x.K) : null;
+    // ★ = room >= 1.2 sd, 13-5 min left, and (if the ask is known) ask <= 95c
+    const star = (band, ask) => (band === 'b-deep' && inDeepWin && (ask == null || ask <= 0.95 + 1e-9)) ? ' ★' : '';
+    const yb = sdBand(x.yes_sd), nb = sdBand(x.no_sd);
+    const mark = side => (same(bp.safest, x, side) ? ' <span class="bpRowTag s">✨ SAFEST</span>' : '') + (same(bp.value, x, side) && bp.value.edge > 0 ? ' <span class="bpRowTag v">BEST VALUE</span>' : '');
+    const pbMark = side => { const q = pb.by.get(x.K + '|' + side); return q ? (q.all ? ' <span class="bpRowTag pb">PLAYBOOK BUY</span>' : (pb.status === 'cand' && pb.top === q ? ' <span class="bpRowTag pb">PB CANDIDATE</span>' : (q.pass >= 4 ? ' <span class="bpRowTag pb2">PB ' + q.pass + '/5</span>' : ''))) : ''; };
+    const stOf = side => { const v = bp.streaks.get(x.K + '|' + side); return v ? v.mins : 0; };
+    const shy = side => bp.shiny.has(x.K + '|' + side) ? ' shiny st-' + streakTier(stOf(side)).key : '';
+    const streakMark = side => {
+      if (!bp.shiny.has(x.K + '|' + side)) return '';
+      const v = bp.streaks.get(x.K + '|' + side) || {mins: 0};
+      const isLong = bp.longest && bp.longest.id === x.K + '|' + side;
+      return (v.mins >= 1 || v.capped ? ' <span class="streakChip">🔥 ' + streakTxt(v) + '</span>' : '') + (isLong ? ' <span class="longestTag">LONGEST SAFE</span>' : '');
+    };
+    const addCls = (html, cls) => cls ? html.replace(/^<td class="/, '<td class="' + cls.trim() + ' ') : html;
+    h += '<tr><td class="k">$' + x.K.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '<small>' + usdSigned(x.K - spot) + '<span class="fs"> from spot</span></small></td>'
+       + '<td class="rm ' + yb + shy('yes') + '">' + sdTxt(x.yes_sd) + '<span class="u"> sd</span>' + star(yb, qq && qq.yes) + mark('yes') + pbMark('yes') + streakMark('yes') + '</td>'
+       + addCls(haveQ ? kpCell(qq ? kpValue(x.yes_sd, qq.yes, false) : null) : kpFairOnlyCell(x.yes_sd), shy('yes'))
+       + '<td class="rm ' + nb + shy('no') + '">' + sdTxt(x.no_sd) + '<span class="u"> sd</span>' + star(nb, qq && qq.no) + mark('no') + pbMark('no') + streakMark('no') + '</td>'
+       + addCls(haveQ ? kpCell(qq ? kpValue(x.no_sd, qq.no, true) : null) : kpFairOnlyCell(x.no_sd), shy('no')) + '</tr>';
+  }
+  if (!spotDrawn) h += miniLine;
+  renderAnyStrike();
+  $('sdTbl').innerHTML = r.rows.length ? h : '<tr><td class="mut">waiting for data…</td></tr>';
+  const note = $('sdAskNote');
+  note.className = 'small mut' + (haveQ ? '' : ' pxOff');
+  $('sdPxLegend').style.display = haveQ ? '' : 'none';
+  $('sdFairHint').hidden = haveQ;
+  note.textContent = !haveQ
+    ? 'Live Kalshi prices unavailable on this local file, so only the fair price is shown.'
+    : (book.src === 'live'
+        ? 'Live Kalshi prices, ' + Math.round(book.age) + ' s old. Fair = normal curve of the room in sd (NO fair = 100 − YES fair). Edge = fair − ask.'
+        : 'Kalshi prices from the box feed (sd_quotes.js), ' + Math.round(book.age) + ' s old (a local file cannot fetch Kalshi directly). Fair = normal curve of the room in sd (NO fair = 100 − YES fair). Edge = fair − ask.');
+}
+
+// ---- sticky top status bar: PT clock with seconds, time left in the hour, avg absolute 1-min $ move (15 min, 1 h) ----
+function renderStickBar(){
+  const nowMs = Date.now(), now = nowMs / 1000;
+  $('sbClock').textContent = new Intl.DateTimeFormat('en-US', {timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true}).format(new Date(nowMs)).replace(/\s?[AP]M$/i, m => m.toUpperCase());
+  const close = (Math.floor(now / 3600) + 1) * 3600, left = Math.max(0, close - now);
+  const mm = Math.floor(left / 60), ss = Math.floor(left - mm * 60);
+  $('sbLeft').textContent = mm + ':' + String(ss).padStart(2, '0');
+  const a15 = avgAbsMove(candles, now, 15), a60 = avgAbsMove(candles, now, 60);
+  const f = x => x == null ? '—' : '$' + Math.round(x).toLocaleString('en-US');
+  $('sbAvg').innerHTML = '±' + f(a15) + '/min <span class="sbSmall">(1h ±' + f(a60) + ')</span>';
+  renderStickBtc(now);
+  const pbEl = $('sbPb');
+  if (pbEl){
+    const w = pbWindow(left / 60);
+    pbEl.className = 'sbPb ' + w.state;
+    pbEl.textContent = w.state === 'before' ? 'window opens in ' + bpMin(w.secs / 60) : (w.state === 'open' ? 'BUY WINDOW (10–8 min)' : 'late');
+  }
+}
+// BTC spot + a tiny sparkline of the last ~30 one-minute closes (+ live spot) + change over the last 5 minutes
+function renderStickBtc(now){
+  const px = $('sbPx'); if (!px) return;
+  if (!spot){ px.textContent = '…'; return; }
+  px.textContent = '$' + spot.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const cur = Math.floor(now / 60) * 60, ser = [];
+  for (let t = cur - 30 * 60; t < cur; t += 60){ const c = candles.get(t); if (c && c.length >= 5 && c[4] > 0) ser.push(c[4]); }
+  ser.push(spot);
+  const sp = $('sbSpark'), chg = $('sbChg');
+  if (ser.length >= 3){
+    let lo = Infinity, hi = -Infinity; for (const v of ser){ if (v < lo) lo = v; if (v > hi) hi = v; }
+    const rg = Math.max(hi - lo, 1e-9), n = ser.length - 1;
+    const pts = ser.map((v, i) => (i / n * 62 + 1).toFixed(1) + ',' + (16 - (v - lo) / rg * 14).toFixed(1));
+    const up = ser[n] >= ser[0];
+    sp.setAttribute('class', 'sbSpark ' + (up ? 'up' : 'dn'));
+    const last = pts[n].split(',');
+    sp.innerHTML = '<polyline points="' + pts.join(' ') + '"/><circle cx="' + last[0] + '" cy="' + last[1] + '" r="2"/>';
+  } else { sp.innerHTML = ''; }
+  let base = null;
+  for (let k = 0; k < 3 && base == null; k++){ const c = candles.get(Math.floor((now - 300) / 60) * 60 - 60 - 60 * k); if (c && c.length >= 5 && c[4] > 0) base = c[4]; }
+  if (base == null){ chg.textContent = ''; chg.className = 'sbChg'; return; }
+  const d = spot - base, pc = d / base * 100, up = d >= 0;
+  chg.className = 'sbChg ' + (Math.abs(d) < 0.005 ? '' : (up ? 'up' : 'dn'));
+  chg.textContent = (d > 0.004 ? '▲ +' : (d < -0.004 ? '▼ −' : '▶ ')) + '$' + Math.abs(Math.round(d)).toLocaleString('en-US') + ' (' + (up ? '+' : '−') + Math.abs(pc).toFixed(2) + '%) 5m';
+}
+setInterval(renderStickBar, 1000);
+renderStickBar();
+// ---- end SD room panel ----
+
+function render(){
+  const now = Date.now() / 1000;
+  const o = compute(candles, spot, now);
+  $('spot').textContent = spot ? '$' + spot.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '…';
+  const w = $('win'); w.textContent = o.in_window_45_55 ? 'BET WINDOW :45–:55' : 'outside :45–:55'; w.className = 'badge' + (o.in_window_45_55 ? ' on' : '');
+  $('ev').textContent = o.event + ' · closes ' + ptHour12(o.close) + ' PT';
+  const ml = o.mins_left, mm = Math.max(0, Math.floor(ml)), ss = Math.max(0, Math.floor((ml - mm) * 60));
+  $('left').innerHTML = '<b>' + mm + ':' + String(ss).padStart(2, '0') + '</b> left to close';
+  if (lastOk) $('upd').textContent = 'updated ' + ptClock(lastOk) + ' PT';
+  const stale = lastOk && (Date.now() - lastOk > 30000);
+  $('warn').textContent = !lastOk ? (lastErr ? 'Waiting for data… (' + lastErr + ')' : '') : (stale ? 'Data is ' + Math.round((Date.now() - lastOk) / 1000) + 's old: connection problem, retrying (' + lastErr + ')' : '');
+  const m = o.meter;
+  const L = $('label'); L.textContent = m.label || 'WAIT'; L.className = 'big' + (m.label ? ' l-' + m.label : ' mut');
+  $('pct').textContent = m.percentile_24h != null ? 'last-15m volatility is at the ' + ord(m.percentile_24h) + ' percentile of the past 24h' : (candles.size ? 'not enough candle history yet' : 'loading history…');
+  if (m.percentile_24h != null){ $('bar').style.display = ''; $('mark').style.left = Math.min(100, Math.max(0, m.percentile_24h)) + '%'; } else $('bar').style.display = 'none';
+  $('rng').textContent = fmtUsd(m.range_15m_usd);
+  $('vol').textContent = m.volume_ratio_vs_4h != null ? m.volume_ratio_vs_4h.toFixed(2) + '×' : '—';
+  $('sd').textContent = m.sd1_15 != null ? (m.sd1_15 * 100).toFixed(3) + '%' : '—';
+  const s = o.sigma_to_close;
+  $('s15p').textContent = s.last15m_vol != null ? (s.last15m_vol * 100).toFixed(2) + '%' : '—';
+  $('s15d').textContent = s.last15m_vol != null && spot ? '±' + fmtUsd(s.last15m_vol * spot) : '—';
+  $('s2p').textContent = s.model_v2 != null ? (s.model_v2 * 100).toFixed(2) + '%' : '—';
+  $('s2d').textContent = s.model_v2 != null && spot ? '±' + fmtUsd(s.model_v2 * spot) : '—';
+  // cushion table
+  let h = '<tr><th>Cushion</th><th>Above spot<br>hold (15m / v2)</th><th>Below spot<br>hold (15m / v2)</th></tr>';
+  for (const c of CUSHIONS){
+    const d = o.cushions[c], a = d.last15m_vol, b = d.model_v2;
+    const cell = (x, y, k) => (x || y) ? '<span class="' + cls((x || y)[k]) + '">' + pctTxt(x && x[k]) + '</span> / <span class="' + cls((y || x)[k]) + '">' + pctTxt(y && y[k]) + '</span>' : '—';
+    h += '<tr><td>$' + c + '</td><td>' + cell(a, b, 'up_hold') + '</td><td>' + cell(a, b, 'down_hold') + '</td></tr>';
+  }
+  $('cush').innerHTML = h;
+  // strikes
+  let t = '<tr><th>Cushion</th><th>Strike (≥)</th><th>Dist</th><th>Hold 15m / v2</th></tr>';
+  let any = false;
+  for (const side of ['no', 'yes']) for (const r of o.strikes[side]){
+    any = true;
+    t += '<tr><td>$' + r.cushion + ' ' + side.toUpperCase() + '</td><td>' + fmtUsd(r.level) + '</td><td>' + (r.dist > 0 ? '+' : '−') + '$' + Math.abs(r.dist) + '</td><td><span class="' + cls(r.hold15) + '">' + pctTxt(r.hold15) + '</span> / <span class="' + cls(r.holdV2) + '">' + pctTxt(r.holdV2) + '</span></td></tr>';
+  }
+  $('strikes').innerHTML = any ? t : '<tr><td class="mut">waiting for data…</td></tr>';
+  renderCalm(o);
+}
+
+async function refresh(){
+  if (busy) return; busy = true;
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    if (!booted){
+      // first load: 25 h of 1-min candles (5 requests), then only small top-ups
+      const ok = await fetchCandles(candles, now - 5 * 300 * 60, now + 60);
+      if (ok === 0) throw new Error('candles unavailable');
+      booted = true; lastCandleFetch = now;
+    } else {
+      // top up since the newest candle we have (covers gaps after a sleeping tab), at least the last 12 min
+      const newest = Math.max(...candles.keys());
+      const from = Math.min(newest - 60 * 10, now - 12 * 60);
+      await fetchCandles(candles, Math.max(from, now - 25 * 3600), now + 60);
+      lastCandleFetch = now;
+      const cutoff = now - 25 * 3600 - 600; for (const k of candles.keys()) if (k < cutoff) candles.delete(k);
+    }
+    spot = await fetchSpot();
+    lastOk = Date.now(); lastErr = '';
+  } catch (e) { lastErr = (e && e.name === 'AbortError') ? 'timeout' : String(e && e.message || e); }
+  finally { busy = false; render(); renderSd(); renderGoodSetup(); renderTrend(); renderHourChart(); }
+}
+// ticker + a 12-minute candle top-up every 8 s (2 requests); full 25h history once on load
+setInterval(refresh, 8000);
+setInterval(render, 1000);
+setInterval(renderSd, 1000);
+setInterval(renderGoodSetup, 1000);
+setInterval(renderTrend, 1000);
+setInterval(renderHourChart, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+refresh(); render(); renderSd(); renderGoodSetup(); renderTrend(); renderHourChart();
+$('gsChime').addEventListener('click', () => {
+  gsChimeOn = !gsChimeOn;
+  try { localStorage.setItem('gsChime', gsChimeOn ? '1' : '0'); } catch (e) {}
+  if (gsChimeOn) gsChime();   // preview + unlock audio (needs a user gesture)
+  renderGoodSetup();
+});
+
+
+
+// optional: keep the screen awake (Safari 16.4+)
+let wl = null;
+$('wake').addEventListener('click', async () => {
+  try {
+    if (wl){ await wl.release(); wl = null; $('wake').textContent = 'Keep screen on: off'; return; }
+    wl = await navigator.wakeLock.request('screen'); $('wake').textContent = 'Keep screen on: on';
+    wl.addEventListener('release', () => { wl = null; $('wake').textContent = 'Keep screen on: off'; });
+  } catch (e) { $('wake').textContent = 'Keep screen on: not supported'; }
+});
+}
+if (typeof module !== 'undefined') module.exports = {compute, sdRoom, fetchCandles, fetchSpot, currentEvent, phi, calmSetup: typeof calmSetup !== 'undefined' ? calmSetup : undefined, goodSetup, gsQuotesInfo, trendRows, avgAbsMove, hourSeries};
+</script>
+<canvas id="bugCanvas" aria-hidden="true"></canvas>
+<button type="button" id="bugToggle" aria-pressed="false" aria-label="Digital bugs: off" title="Digital bugs: off"><span class="bugIco" aria-hidden="true">🐛<span class="bugSlash"></span></span><span class="bugState" aria-hidden="true">OFF</span></button>
+<script id="digitalBugsScript">
+/* ===== Digital bugs: decorative pixel critters roaming the meter (separate from page logic) ===== */
+(function () {
+  'use strict';
+  var canvas = document.getElementById('bugCanvas'), toggle = document.getElementById('bugToggle');
+  if (!canvas || !toggle || !canvas.getContext) return;
+  var ctx = canvas.getContext('2d');
+  var KEY = 'digitalBugs';
+  var PAL = {
+    cyan:    {main: '#5cc8ff', hi: '#d6f3ff', dark: '#1d6fa8', eye: '#ffffff'},
+    magenta: {main: '#ff5fd2', hi: '#ffd2f2', dark: '#a3267f', eye: '#ffffff'},
+    green:   {main: '#34e08a', hi: '#c9ffe2', dark: '#12864c', eye: '#ffffff'},
+    purple:  {main: '#b06cff', hi: '#e6d4ff', dark: '#5f2fb0', eye: '#ffffff'}
+  };
+  var TAU = Math.PI * 2;
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function pick(a) { return a[(Math.random() * a.length) | 0]; }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function angDiff(a, b) { var d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
+
+  // ---------- sprites (pre-rendered once; the bug faces +x in sprite space) ----------
+  var CELL = 1.6, GW = 20, GH = 20, ORIGIN = 10, EYE_Y = 1;
+  var VARIANTS = [{key: 'beetle', color: 'cyan'}, {key: 'spider', color: 'magenta'}, {key: 'beetle', color: 'green'},
+                  {key: 'spider', color: 'purple'}, {key: 'beetle', color: 'magenta'}];
+  var sprites = {};
+  function put(g, c, x, y, w, h) {
+    g.fillStyle = c;
+    g.fillRect(Math.round((x + ORIGIN) * CELL), Math.round((y + ORIGIN) * CELL), Math.round((w || 1) * CELL), Math.round((h || 1) * CELL));
+  }
+  // leg gait: stance leg sweeps backward, swing leg lifts forward
+  function legSwing(phase, i) {
+    var p = (phase + i / 3) % 1;
+    return p < 0.6 ? {s: 1 - (p / 0.6) * 2, lift: 0} : {s: -1 + ((p - 0.6) / 0.4) * 2, lift: Math.sin(((p - 0.6) / 0.4) * Math.PI)};
+  }
+  function drawLegs(g, key, pal, phase, moving) {
+    var xs = [3.2, 0, -3.2];
+    for (var side = -1; side <= 1; side += 2) {
+      for (var i = 0; i < 3; i++) {
+        var L = moving ? legSwing(phase, i + (side > 0 ? 1.5 : 0)) : {s: 0, lift: 0};
+        var sw = L.s * 1.3;
+        var bx = xs[i];
+        var spread = key === 'spider' ? 1.5 : 0;
+        if (key === 'beetle') {
+          var kx = bx + (i - 1) * 0.9 + sw * 0.5, ky = side * (3.4 + spread), fx = kx + (i - 1) * 0.7 + sw, fy = side * (5.6 - L.lift * 1.2);
+          put(g, pal.dark, bx, side > 0 ? 2 : -3, 1, 1);
+          put(g, pal.main, kx, ky); put(g, pal.main, fx, fy);
+          put(g, pal.dark, (kx + fx) / 2, (ky + fy) / 2);
+        } else {
+          // spider: knee high, long bent legs
+          var fan = (i - 1) * 1.8;
+          var kx2 = bx + fan * 0.6 + sw * 0.5, ky2 = side * 4.2, fx2 = bx + fan * 1.4 + sw, fy2 = side * (7 - L.lift * 1.2);
+          put(g, pal.main, bx, side > 0 ? 2 : -3);
+          put(g, pal.main, kx2, ky2); put(g, pal.dark, (bx + kx2) / 2, (side * 2.5 + ky2) / 2);
+          put(g, pal.main, fx2, fy2); put(g, pal.dark, (kx2 + fx2) / 2, (ky2 + fy2) / 2);
+        }
+      }
+    }
+  }
+  function drawBody(g, key, pal, blink) {
+    if (key === 'beetle') {
+      // elytra (wing covers) with a centre seam and circuit traces
+      for (var y = -3; y <= 3; y++) {
+        var hw = (Math.abs(y) === 3) ? 3 : 4;
+        for (var x = -6; x < hw - 1; x++) {
+          var edge = (x === -6) || Math.abs(y) === 3;
+          put(g, edge ? pal.dark : pal.main, x, y);
+        }
+      }
+      for (var yy = -3; yy <= 3; yy++) put(g, pal.dark, -2, yy);          // seam
+      put(g, pal.hi, -4, -2); put(g, pal.hi, -4, 2); put(g, pal.hi, 0, -2); put(g, pal.hi, 0, 2); // circuit nodes
+      put(g, pal.hi, -5, 0);
+      // head
+      put(g, pal.main, 3, -1, 2, 3); put(g, pal.dark, 3, -2, 2, 1); put(g, pal.dark, 3, 2, 2, 1);
+      // antennae
+      put(g, pal.main, 5, -2); put(g, pal.hi, 6, -3); put(g, pal.main, 5, 2); put(g, pal.hi, 6, 3);
+    } else {
+      // spider abdomen + cephalothorax
+      for (var y2 = -3; y2 <= 3; y2++) {
+        var hw2 = Math.abs(y2) === 3 ? 2 : (Math.abs(y2) === 2 ? 3 : 4);
+        for (var x2 = -7; x2 <= -7 + hw2 * 2 - 1; x2++) put(g, (Math.abs(y2) === 3 || x2 === -7) ? pal.dark : pal.main, x2, y2);
+      }
+      put(g, pal.hi, -5, 0); put(g, pal.hi, -4, -1); put(g, pal.hi, -4, 1);   // glowing hourglass marking
+      put(g, pal.main, 1, -2, 3, 5); put(g, pal.dark, 1, -2, 1, 5);
+      // little fangs
+      put(g, pal.hi, 4, -1); put(g, pal.hi, 4, 1);
+    }
+    // LED eyes (front)
+    var ex = key === 'beetle' ? 4 : 3;
+    if (!blink) {
+      put(g, pal.eye, ex, -EYE_Y); put(g, pal.eye, ex, EYE_Y);
+      if (key === 'spider') { put(g, pal.hi, ex - 1, -2); put(g, pal.hi, ex - 1, 2); } // extra spider eyes
+    } else {
+      put(g, pal.dark, ex, -EYE_Y); put(g, pal.dark, ex, EYE_Y);
+    }
+  }
+  function makeSprite(key, palName, phase, blink) {
+    var pal = PAL[palName];
+    var c = document.createElement('canvas');
+    c.width = GW * CELL * 2; c.height = GH * CELL * 2;
+    var g = c.getContext('2d'); g.scale(2, 2);
+    // soft neon glow: blurred copy underneath
+    var tmp = document.createElement('canvas'); tmp.width = c.width; tmp.height = c.height;
+    var t = tmp.getContext('2d'); t.scale(2, 2);
+    drawLegs(t, key, pal, phase, true); drawBody(t, key, pal, blink);
+    g.save(); g.filter = 'blur(2.2px)'; g.globalAlpha = 0.95; g.drawImage(tmp, 0, 0, GW * CELL, GH * CELL); g.restore();
+    drawLegs(g, key, pal, phase, true); drawBody(g, key, pal, blink);
+    return c;
+  }
+  function sprite(key, palName, frame, blink) {
+    frame = frame / FRAMES;
+    var k = key + palName + frame + (blink ? 'b' : '');
+    if (!sprites[k]) sprites[k] = makeSprite(key, palName, frame, blink);
+    return sprites[k];
+  }
+  var FRAMES = 4;
+  function buildSprites() {
+    VARIANTS.forEach(function (v) { for (var f = 0; f < FRAMES; f++) { sprite(v.key, v.color, f, false); sprite(v.key, v.color, f, true); } });
+  }
+
+  // ---------- geometry cache (refreshed rarely, never per frame) ----------
+  var geom = {vw: innerWidth, vh: innerHeight, cards: [], avoid: [], segs: []};
+  var geomDirty = true;
+  function refreshGeom() {
+    geomDirty = false;
+    var vw = innerWidth, vh = innerHeight;
+    geom.vw = vw; geom.vh = vh;
+    var cards = [];
+    var els = document.querySelectorAll('.card');
+    for (var i = 0; i < els.length; i++) {
+      var r = els[i].getBoundingClientRect();
+      if (r.width < 40 || r.height < 30) continue;
+      cards.push({l: r.left, t: r.top, r: r.right, b: r.bottom});
+    }
+    geom.cards = cards;
+    var avoid = [];
+    [['spot', '.spotWrap'], ['killBtn', '#killBtn'], ['bugToggle', '#bugToggle']].forEach(function (pair) {
+      var id = pair[0], el = document.querySelector(pair[1]); if (!el) return;
+      var q = el.getBoundingClientRect(); if (!q.width) return;
+      var pad = id === 'bugToggle' ? 14 : 22;
+      avoid.push({l: q.left - pad, t: q.top - pad, r: q.right + pad, b: q.bottom + pad, cx: (q.left + q.right) / 2, cy: (q.top + q.bottom) / 2, id: id});
+    });
+    geom.avoid = avoid;
+    // edge segments just outside card borders, clipped to the viewport
+    var segs = [], off = 9;
+    cards.forEach(function (c, ci) {
+      var L = c.l - off, T = c.t - off, R = c.r + off, B = c.b + off;
+      var cand = [
+        {x1: L, y1: T, x2: R, y2: T}, {x1: R, y1: T, x2: R, y2: B},
+        {x1: R, y1: B, x2: L, y2: B}, {x1: L, y1: B, x2: L, y2: T}
+      ];
+      cand.forEach(function (s) {
+        var x1 = clamp(s.x1, 6, vw - 6), x2 = clamp(s.x2, 6, vw - 6), y1 = clamp(s.y1, 6, vh - 6), y2 = clamp(s.y2, 6, vh - 6);
+        var len = Math.hypot(x2 - x1, y2 - y1);
+        if (len < 70) return;
+        segs.push({x1: x1, y1: y1, x2: x2, y2: y2, len: len, card: ci});
+      });
+    });
+    geom.segs = segs;
+  }
+  function markDirty() { geomDirty = true; }
+  addEventListener('scroll', markDirty, {passive: true, capture: true});
+  addEventListener('resize', function () { markDirty(); resizeCanvas(); }, {passive: true});
+
+  var dpr = 1;
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
+  }
+
+  // ---------- bugs ----------
+  var bugs = [], particles = [];
+  var pointer = {x: -1e4, y: -1e4, t: -1e4};
+  function newBug(v, i) {
+    var b = {key: v.key, color: v.color, size: rnd(15, 21), x: 0, y: 0, a: rnd(0, TAU), sp: 0, base: rnd(22, 38),
+      mode: 'wander', modeT: rnd(2, 5), tx: 0, ty: 0, phase: Math.random(), blinkT: rnd(1.5, 5), blinkLeft: 0,
+      glitchT: rnd(4, 14), glitchLeft: 0, teleT: rnd(25, 70), alpha: 0.62, flee: 0, edge: null, edgeDir: 1, edgeD: 0,
+      trailT: 0, paused: false};
+    b.sp = b.base;
+    spawnAway(b);
+    pickTarget(b);
+    return b;
+  }
+  function inAvoid(x, y) {
+    for (var i = 0; i < geom.avoid.length; i++) { var z = geom.avoid[i]; if (x > z.l && x < z.r && y > z.t && y < z.b) return z; }
+    return null;
+  }
+  function spawnAway(b) {
+    for (var k = 0; k < 30; k++) {
+      var x = rnd(16, geom.vw - 16), y = rnd(16, geom.vh - 16);
+      if (!inAvoid(x, y)) { b.x = x; b.y = y; return; }
+    }
+  }
+  function pickTarget(b) {
+    for (var k = 0; k < 20; k++) {
+      var x = rnd(14, geom.vw - 14), y = rnd(14, geom.vh - 14);
+      if (!inAvoid(x, y)) { b.tx = x; b.ty = y; return; }
+    }
+    b.tx = geom.vw / 2; b.ty = geom.vh * 0.8;
+  }
+  function startEdge(b) {
+    if (!geom.segs.length) return false;
+    var best = null, bd = 1e9;
+    for (var i = 0; i < geom.segs.length; i++) {
+      var s = geom.segs[i];
+      var d = distToSeg(b.x, b.y, s);
+      if (d < bd) { bd = d; best = s; }
+    }
+    if (!best) return false;
+    b.mode = 'toEdge'; b.edge = best; b.modeT = 8;
+    var pr = projectSeg(b.x, b.y, best);
+    b.edgeD = pr.t * best.len; b.tx = pr.x; b.ty = pr.y;
+    var sa = Math.atan2(best.y2 - best.y1, best.x2 - best.x1);
+    b.edgeDir = Math.abs(angDiff(b.a, sa)) < Math.PI / 2 ? 1 : -1;
+    return true;
+  }
+  function distToSeg(x, y, s) { var p = projectSeg(x, y, s); return Math.hypot(x - p.x, y - p.y); }
+  function projectSeg(x, y, s) {
+    var dx = s.x2 - s.x1, dy = s.y2 - s.y1, L2 = dx * dx + dy * dy || 1;
+    var t = clamp(((x - s.x1) * dx + (y - s.y1) * dy) / L2, 0, 1);
+    return {t: t, x: s.x1 + dx * t, y: s.y1 + dy * t};
+  }
+
+  function emit(x, y, color, n, spread) {
+    for (var i = 0; i < n && particles.length < 60; i++) {
+      particles.push({x: x + rnd(-spread, spread), y: y + rnd(-spread, spread), vx: rnd(-8, 8), vy: rnd(-14, -2),
+        life: rnd(0.5, 1.1), max: 1.1, bit: Math.random() < 0.6 ? (Math.random() < 0.5 ? '0' : '1') : '', color: color});
+    }
+  }
+
+  function updateBug(b, dt, now) {
+    b.modeT -= dt;
+    // blink
+    b.blinkT -= dt;
+    if (b.blinkLeft > 0) b.blinkLeft -= dt;
+    else if (b.blinkT <= 0) { b.blinkLeft = 0.14; b.blinkT = rnd(1.8, 5.5); }
+    // glitch flicker
+    b.glitchT -= dt;
+    if (b.glitchLeft > 0) b.glitchLeft -= dt;
+    else if (b.glitchT <= 0) { b.glitchLeft = rnd(0.12, 0.3); b.glitchT = rnd(5, 16); emit(b.x, b.y, PAL[b.color].main, 2, 6); }
+    // rare glitch teleport
+    b.teleT -= dt;
+    if (b.teleT <= 0) {
+      b.teleT = rnd(30, 80);
+      emit(b.x, b.y, PAL[b.color].hi, 7, 8);
+      b.mode = 'tele'; b.modeT = 0.22; b.teleTo = {};
+      for (var k = 0; k < 30; k++) { var x = rnd(16, geom.vw - 16), y = rnd(16, geom.vh - 16); if (!inAvoid(x, y)) { b.teleTo = {x: x, y: y}; break; } }
+    }
+
+    var moving = true, desired = b.a, turn = 3.2, targetSp = b.base;
+
+    if (b.mode === 'pause' && inAvoid(b.x, b.y)) { b.mode = 'wander'; b.modeT = rnd(3, 6); pickTarget(b); }
+    if (b.mode === 'pause') {
+      moving = false; targetSp = 0;
+      if (b.modeT <= 0) { b.mode = 'wander'; b.modeT = rnd(3, 7); pickTarget(b); }
+    } else if (b.mode === 'tele') {
+      moving = false; targetSp = 0;
+      if (b.modeT <= 0) {
+        if (b.teleTo && b.teleTo.x != null) { b.x = b.teleTo.x; b.y = b.teleTo.y; }
+        emit(b.x, b.y, PAL[b.color].hi, 7, 8);
+        b.mode = 'wander'; b.modeT = rnd(3, 6); b.a = rnd(0, TAU); pickTarget(b);
+      }
+    } else if (b.mode === 'flee') {
+      var fa = Math.atan2(b.y - pointer.y, b.x - pointer.x);
+      desired = fa; turn = 9; targetSp = b.base * 2.6;
+      b.flee -= dt;
+      if (b.flee <= 0) { b.mode = 'wander'; b.modeT = rnd(3, 6); pickTarget(b); }
+    } else if (b.mode === 'toEdge') {
+      desired = Math.atan2(b.ty - b.y, b.tx - b.x);
+      if (Math.hypot(b.tx - b.x, b.ty - b.y) < 6 || b.modeT <= 0) {
+        b.mode = 'edge'; b.modeT = rnd(3, 7);
+        b.edgeD = projectSeg(b.x, b.y, b.edge).t * b.edge.len;
+      }
+    } else if (b.mode === 'edge') {
+      var s = b.edge;
+      b.edgeD += b.edgeDir * b.sp * dt;
+      targetSp = b.base * 1.15; // skitter a bit faster
+      if (b.edgeD <= 0 || b.edgeD >= s.len) { // corner: turn onto the next edge of the same card
+        var cx = b.edgeD <= 0 ? s.x1 : s.x2, cy = b.edgeD <= 0 ? s.y1 : s.y2, next = null;
+        for (var j = 0; j < geom.segs.length; j++) {
+          var o = geom.segs[j]; if (o === s || o.card !== s.card) continue;
+          if ((Math.abs(o.x1 - cx) < 2 && Math.abs(o.y1 - cy) < 2) || (Math.abs(o.x2 - cx) < 2 && Math.abs(o.y2 - cy) < 2)) { next = o; break; }
+        }
+        if (next && Math.random() < 0.7) {
+          b.edge = next;
+          if (Math.abs(next.x1 - cx) < 2 && Math.abs(next.y1 - cy) < 2) { b.edgeDir = 1; b.edgeD = 0; } else { b.edgeDir = -1; b.edgeD = next.len; }
+          s = next;
+        } else { b.edgeDir *= -1; b.edgeD = clamp(b.edgeD, 0, s.len); }
+      }
+      var t = clamp(b.edgeD / s.len, 0, 1);
+      b.x = s.x1 + (s.x2 - s.x1) * t; b.y = s.y1 + (s.y2 - s.y1) * t;
+      desired = Math.atan2((s.y2 - s.y1) * b.edgeDir, (s.x2 - s.x1) * b.edgeDir);
+      turn = 7;
+      if (b.modeT <= 0) { b.mode = 'wander'; b.modeT = rnd(3, 7); pickTarget(b); }
+    } else { // wander
+      if (Math.hypot(b.tx - b.x, b.ty - b.y) < 18) pickTarget(b);
+      desired = Math.atan2(b.ty - b.y, b.tx - b.x);
+      // gentle meander
+      desired += Math.sin(now / 700 + b.phase * 9) * 0.25;
+      if (b.modeT <= 0) {
+        var r = Math.random();
+        if (r < 0.3) { b.mode = 'pause'; b.modeT = rnd(0.6, 2.2); }
+        else if (r < 0.6 && startEdge(b)) { /* heading to a card edge */ }
+        else { b.modeT = rnd(3, 7); pickTarget(b); }
+      }
+    }
+
+    // pointer proximity: scurry away
+    if (b.mode !== 'tele') {
+      var pd = Math.hypot(b.x - pointer.x, b.y - pointer.y);
+      if (pd < 80 && now - pointer.t < 4000) {
+        if (b.mode !== 'flee') { b.mode = 'flee'; emit(b.x, b.y, PAL[b.color].main, 3, 5); }
+        b.flee = 0.7;
+      }
+    }
+
+    // steer away from the BTC price, KILL BOT button and the toggle (now, or just ahead along the heading)
+    var z = inAvoid(b.x, b.y), ahead = null;
+    if (!z && b.mode !== 'tele' && b.sp > 1) {
+      var look = Math.max(26, b.sp * 0.9);
+      ahead = inAvoid(b.x + Math.cos(b.a) * look, b.y + Math.sin(b.a) * look);
+    }
+    if ((z || ahead) && (b.mode === 'edge' || b.mode === 'toEdge')) { b.mode = 'wander'; pickTarget(b); }
+    if (z && b.mode !== 'tele') {
+      desired = Math.atan2(b.y - z.cy, b.x - z.cx);
+      turn = Math.max(turn, 6); targetSp = Math.max(targetSp, b.base * 1.5);
+    } else if (ahead) { // veer past the side of the zone that needs the smaller turn
+      var toZ = Math.atan2(ahead.cy - b.y, ahead.cx - b.x), side = angDiff(b.a, toZ) >= 0 ? -1 : 1;
+      desired = toZ + side * (Math.PI / 2 + 0.35); turn = Math.max(turn, 5);
+    }
+    // viewport walls
+    var m = 14, wall = null;
+    if (b.x < m) wall = 0; else if (b.x > geom.vw - m) wall = Math.PI;
+    if (b.y < m) wall = wall == null ? Math.PI / 2 : Math.atan2(1, Math.cos(wall));
+    else if (b.y > geom.vh - m) wall = wall == null ? -Math.PI / 2 : Math.atan2(-1, Math.cos(wall));
+    if (wall != null) { desired = wall; turn = Math.max(turn, 5); if (b.mode === 'edge') { b.mode = 'wander'; pickTarget(b); } }
+
+    var d = angDiff(b.a, desired);
+    b.a += clamp(d, -turn * dt, turn * dt);
+    b.sp += (targetSp - b.sp) * Math.min(1, dt * 5);
+    if (b.mode !== 'edge') { b.x += Math.cos(b.a) * b.sp * dt; b.y += Math.sin(b.a) * b.sp * dt; }
+    b.x = clamp(b.x, -6, geom.vw + 6); b.y = clamp(b.y, -6, geom.vh + 6);
+    if (b.sp > 3) b.phase = (b.phase + dt * (b.sp / 9)) % 1;
+
+    // occasional binary trail while moving
+    b.trailT -= dt;
+    if (b.sp > 8 && b.trailT <= 0) {
+      b.trailT = rnd(0.18, 0.4);
+      var back = b.size * 0.45;
+      emit(b.x - Math.cos(b.a) * back, b.y - Math.sin(b.a) * back, PAL[b.color].main, 1, 3);
+    }
+    b.movingNow = b.sp > 3;
+    var zz = inAvoid(b.x, b.y);
+    if (zz && (zz.id === 'spot' || zz.id === 'killBtn')) b.avoidT = (b.avoidT || 0) + dt; else b.avoidT = 0;
+    if (b.avoidT > (b.avoidMax || 0)) b.avoidMax = b.avoidT;
+  }
+
+  function drawBug(b) {
+    var frame = b.movingNow ? ((b.phase * FRAMES) | 0) % FRAMES : 0;
+    var spr = sprite(b.key, b.color, frame, b.blinkLeft > 0);
+    var scale = b.size / (12 * CELL);  // body+legs span ≈ 12 cells
+    var w = GW * CELL * scale;
+    var alpha = b.alpha;
+    if (b.mode === 'tele') alpha *= 0.25 + 0.5 * Math.random();
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.a);
+    if (b.glitchLeft > 0) {
+      // RGB-split glitch: offset tinted copies
+      var off = rnd(1.5, 3.5);
+      ctx.globalAlpha = alpha * 0.55;
+      ctx.save(); ctx.translate(off, -off * 0.4); ctx.drawImage(spr, -w / 2, -w / 2, w, w); ctx.restore();
+      ctx.save(); ctx.translate(-off, off * 0.4); ctx.drawImage(spr, -w / 2, -w / 2, w, w); ctx.restore();
+      ctx.globalAlpha = alpha * 0.8;
+      var slice = rnd(-w / 2, w / 3);
+      ctx.save(); ctx.beginPath(); ctx.rect(-w / 2 + rnd(-4, 4), slice, w, w * 0.18); ctx.clip();
+      ctx.drawImage(spr, -w / 2 + rnd(-3, 3), -w / 2, w, w); ctx.restore();
+    } else {
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(spr, -w / 2, -w / 2, w, w);
+    }
+    ctx.restore();
+  }
+
+  ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  function drawParticles(dt) {
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      var a = Math.max(0, p.life / p.max) * 0.6;
+      ctx.globalAlpha = a; ctx.fillStyle = p.color;
+      if (p.bit) ctx.fillText(p.bit, p.x, p.y);
+      else ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- loop ----------
+  var running = false, raf = 0, last = 0, lastGeom = 0, enabled = false;
+  function frame(ts) {
+    if (!running) return;
+    raf = requestAnimationFrame(frame);
+    if (!last) last = ts;
+    var dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+    if (geomDirty || ts - lastGeom > 1000) { refreshGeom(); lastGeom = ts; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, geom.vw, geom.vh);
+    drawParticles(dt);
+    for (var i = 0; i < bugs.length; i++) { updateBug(bugs[i], dt, ts); drawBug(bugs[i]); }
+    ctx.globalAlpha = 1;
+  }
+  function start() {
+    if (running || !enabled || document.hidden) return;
+    running = true; last = 0; canvas.style.display = '';
+    raf = requestAnimationFrame(frame);
+  }
+  function stop(clear) {
+    running = false; cancelAnimationFrame(raf);
+    if (clear) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.style.display = 'none'; }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stop(false); else start(); });
+
+  // pointer proximity (document-level, passive: never blocks clicks)
+  document.addEventListener('pointermove', function (e) { pointer.x = e.clientX; pointer.y = e.clientY; pointer.t = performance.now(); }, {passive: true});
+  document.addEventListener('pointerdown', function (e) { pointer.x = e.clientX; pointer.y = e.clientY; pointer.t = performance.now(); }, {passive: true});
+
+  // ---------- toggle + persistence ----------
+  function savedPref() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function savePref(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
+  function setEnabled(v, persist) {
+    enabled = v;
+    toggle.classList.toggle('off', !v);
+    var st = toggle.querySelector('.bugState'); if (st) st.textContent = v ? 'ON' : 'OFF';
+    toggle.setAttribute('aria-pressed', v ? 'true' : 'false');
+    toggle.setAttribute('aria-label', 'Digital bugs: ' + (v ? 'on' : 'off'));
+    toggle.title = 'Digital bugs: ' + (v ? 'on' : 'off');
+    if (persist) savePref(v);
+    if (v) start(); else stop(true);
+  }
+  toggle.addEventListener('click', function () { setEnabled(!enabled, true); });
+
+  resizeCanvas(); refreshGeom(); buildSprites();
+  VARIANTS.forEach(function (v, i) { bugs.push(newBug(v, i)); });
+  var pref = savedPref();
+  var reduce = false;
+  try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  setEnabled(pref == null ? !reduce : pref === '1', false);
+
+  // tiny read-only debug hook for tests
+  window.__digitalBugs = {
+    enabled: function () { return enabled; },
+    running: function () { return running; },
+    positions: function () { return bugs.map(function (b) { return {x: Math.round(b.x), y: Math.round(b.y), a: +b.a.toFixed(2), sp: +b.sp.toFixed(1), mode: b.mode, key: b.key, color: b.color, avoidMax: +(b.avoidMax || 0).toFixed(2)}; }); },
+    avoid: function () { return geom.avoid.map(function (z) { return {id: z.id, l: z.l, t: z.t, r: z.r, b: z.b}; }); }
+  };
+})();
+</script></body>
+</html>
